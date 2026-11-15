@@ -12,7 +12,7 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.lib.accelLimitsLib;
+// import frc.lib.accelLimitsLib;
 import frc.lib.util.power.PowerConfig;
 import frc.lib.util.power.PowerConsumer;
 import frc.lib.util.power.PowerManager;
@@ -63,10 +63,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   private final Alert gyroDisconnectedAlert = new Alert("Disconnected gyro, using backup gyro as fallback.",
       AlertType.kError);
   private final SwerveSetpointGenerator setpointGenerator;
-  private static final double ROBOT_MASS_KG = 55;
-  private static final double ROBOT_MOI = 1.2;
   private static final String DEFENSE_MODE_KEY = "Defense Mode";
-  private static final double WHEEL_COF = 1.5;
   private static final RobotConfig PP_CONFIG =
       new RobotConfig(
           DriveConstants.robotMassKg,
@@ -82,7 +79,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   private SwerveSetpoint previousSetpoint;
     // private static final TunableNumber coastWaitTime =
   // new TunableNumber("Drive/CoastWaitTimeSeconds", 0.5);
-  // private static final TunableNumber coastMetersPerSecondThreshold =
+  // private static final TunableN\[]umber coastMetersPerSecondThreshold =
   // new TunableNumber("Drive/CoastMetersPerSecThreshold", .05);
 
   private final Timer lastMovementTimer = new Timer();

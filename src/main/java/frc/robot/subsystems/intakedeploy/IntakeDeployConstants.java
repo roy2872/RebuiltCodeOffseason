@@ -1,8 +1,9 @@
 package frc.robot.subsystems.intakedeploy;
 
-import static edu.wpi.first.units.Units.Degrees;
+import static edu.wpi.first.units.Units.Amps;
 import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.Rotations;
+import static edu.wpi.first.units.Units.RotationsPerSecond;
 import static edu.wpi.first.units.Units.Seconds;
 
 import com.revrobotics.spark.ClosedLoopSlot;
@@ -17,6 +18,7 @@ import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.units.measure.Voltage;
 import frc.lib.bases.ServoMotorSubsystem.ServoHomingConfig;
+import frc.lib.bases.ServoMotorSubsystem.StallProtectionConfig;
 import frc.lib.io.MotorIOSparkMax;
 import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.io.MotorIOSparkMax.MotorIOSparkMaxConfig;
@@ -37,6 +39,11 @@ public class IntakeDeployConstants {
   public static final Angle INTAKE_PARTIAL_IN_ANGLE = Rotations.of(5.0);
   public static final Angle INTAKE_STOWED_ANGLE = Rotations.of(0);
   public static final Angle INTAKE_ANGLE_TOLERANCE = Rotations.of(0.1);
+
+  // Soft limits sit just inside the mechanical stops, past the setpoints so they never block them.
+  // They are encoder based, so they only help while the zero is right; stall protection covers drift.
+  public static final Angle INTAKE_FORWARD_SOFT_LIMIT = Rotations.of(19.7); // TODO: just short of the forward stop
+  public static final Angle INTAKE_REVERSE_SOFT_LIMIT = Rotations.of(-0.2);
 
   // 3D visualization. Points are in the robot frame (meters, origin on the floor at robot center)
   // with the intake stowed, which must be the pose the intake is exported in from CAD.
@@ -98,11 +105,12 @@ public class IntakeDeployConstants {
         .maxAcceleration(6000)
         .allowedProfileError(20);
 
+    // Encoder units are rotations (no conversion factor). Homing and force homing turn these off.
     config.softLimit
-        .forwardSoftLimitEnabled(false)
-        .forwardSoftLimit(INTAKE_DEPLOYED_ANGLE.in(Degrees))
-        .reverseSoftLimitEnabled(false)
-        .reverseSoftLimit(INTAKE_STOWED_ANGLE.in(Degrees));
+        .forwardSoftLimitEnabled(true)
+        .forwardSoftLimit(INTAKE_FORWARD_SOFT_LIMIT.in(Rotations))
+        .reverseSoftLimitEnabled(true)
+        .reverseSoftLimit(INTAKE_REVERSE_SOFT_LIMIT.in(Rotations));
 
     return config;
   }
@@ -138,8 +146,24 @@ public class IntakeDeployConstants {
   public static ServoHomingConfig getServoHomingConfig() {
     ServoHomingConfig config = new ServoHomingConfig();
     config.kHomePosition = INTAKE_STOWED_ANGLE;
-    config.kHomingTimeout = Seconds.of(2);
+    config.kHomingTimeout = Seconds.of(1.5);
     config.kHomingVoltage = Units.Volt.of(-4);
+    // A NEO at 4 V draws ~35 A stalled and only a few amps moving freely
+    config.kHomedCurrent = Amps.of(15);
+    config.kSetHomedVelocity = RotationsPerSecond.of(0.5);
+    config.kStallTime = Seconds.of(0.15);
+    config.kSpinUpTime = Seconds.of(0.15);
+    // ~2.8 cm of rack. Farther off is a jam, not the stop; force home fixes bigger drift
+    config.kMaxHomingError = Rotations.of(2.0);
+    return config;
+  }
+
+  /** Stops the motor pushing into the forward stop (or a jam) when the encoder has drifted. */
+  public static StallProtectionConfig getStallProtectionConfig() {
+    StallProtectionConfig config = new StallProtectionConfig();
+    config.kStallCurrent = Amps.of(20);
+    config.kStallVelocity = RotationsPerSecond.of(0.5);
+    config.kStallTime = Seconds.of(0.25);
     return config;
   }
 }

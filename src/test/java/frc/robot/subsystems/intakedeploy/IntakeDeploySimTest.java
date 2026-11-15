@@ -1,7 +1,10 @@
 package frc.robot.subsystems.intakedeploy;
 
+import static edu.wpi.first.units.Units.Amps;
 import static edu.wpi.first.units.Units.Rotations;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.units.measure.Angle;
@@ -33,6 +36,29 @@ class IntakeDeploySimTest {
   @Test
   void opensAndClosesQuickly() {
     goTo(IntakeDeploy.DEPLOYED, IntakeDeployConstants.INTAKE_DEPLOYED_ANGLE);
+    goTo(IntakeDeploy.STOWED, IntakeDeployConstants.INTAKE_STOWED_ANGLE);
+  }
+
+  @Test
+  void homesOnStowStopAndStopsPushing() {
+    goTo(IntakeDeploy.DEPLOYED, IntakeDeployConstants.INTAKE_DEPLOYED_ANGLE);
+    goTo(IntakeDeploy.STOWED, IntakeDeployConstants.INTAKE_STOWED_ANGLE);
+    assertFalse(intake.isHoming(), "still pushing into the stow stop");
+    assertFalse(intake.homingFailed());
+    assertTrue(intake.isHomed());
+  }
+
+  @Test
+  void stopsPushingWhenStalledAtForwardStop() {
+    // Past the sim's forward stop (19.5), like an encoder that drifted: the PID would push forever
+    intake.applySetpoint(Setpoint.withMotionMagicSetpoint(Rotations.of(25.0)));
+    run(1.5);
+    // Stall protection retargets to where it stopped, so the motor no longer pushes
+    assertEquals(
+        IntakeDeployConstants.INTAKE_DEPLOYED_ANGLE.in(Rotations),
+        intake.getSetpointDoubleInUnits(),
+        TOLERANCE_ROTATIONS);
+    assertTrue(intake.getStatorCurrent().in(Amps) < 5.0, "still drawing " + intake.getStatorCurrent());
     goTo(IntakeDeploy.STOWED, IntakeDeployConstants.INTAKE_STOWED_ANGLE);
   }
 

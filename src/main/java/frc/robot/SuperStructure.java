@@ -45,11 +45,17 @@ public class SuperStructure extends SubsystemBase {
 
   public Command intakeForceHomeCommand() {
     return Commands.parallel(
-            IntakeDeploy.mInstance.runEnd(
-                // Drive toward the stow hard stop for a bounded time.
-                () -> IntakeDeploy.mInstance.applySetpoint(Setpoint.withVoltageSetpoint(Volts.of(-9.0))),
+            IntakeDeploy.mInstance.startRun(
+                () -> {
+                    // Drive toward the stow hard stop for a bounded time.
+                    IntakeDeploy.mInstance.applySetpoint(Setpoint.withVoltageSetpoint(Volts.of(-9.0)));
+                    // After the setpoint, which re-enables them if it ends homing. The zero may be
+                    // wrong, so the reverse soft limit must not stop it short of the stop.
+                    IntakeDeploy.mInstance.useSoftLimits(false);
+                },
+                () -> {})
                 // Always neutral the motor first, including when canceled.
-                () -> IntakeDeploy.mInstance.applySetpoint(Setpoint.withNeutralSetpoint())),
+                .finallyDo(() -> IntakeDeploy.mInstance.applySetpoint(Setpoint.withNeutralSetpoint())),
             // Spin the rollers backwards at intake speed while homing.
             IntakeRollers.mInstance.runEnd(
                 () -> IntakeRollers.mInstance.applySetpoint(IntakeRollers.HOMING_REVERSE),
@@ -59,9 +65,10 @@ public class SuperStructure extends SubsystemBase {
         .withTimeout(1.0)
         // finallyDo runs both after the timeout and after scheduler cancellation.
         .finallyDo(
-            () ->
-                IntakeDeploy.mInstance.setCurrentPosition(
-                    IntakeDeployConstants.INTAKE_STOWED_ANGLE))
+            () -> {
+                IntakeDeploy.mInstance.setCurrentPosition(IntakeDeployConstants.INTAKE_STOWED_ANGLE);
+                IntakeDeploy.mInstance.useSoftLimits(true);
+            })
         .ignoringDisable(true)
         .withName("Force Intake Home and Zero");
   }

@@ -24,6 +24,7 @@ public class IntakeDeploy extends ServoMotorSubsystem<SparkMaxConfig, MotorIOSpa
 				IntakeDeployConstants.getServoHomingConfig()
 				);
 		setCurrentPosition(IntakeDeployConstants.INTAKE_STOWED_ANGLE);
+		enableStallProtection(IntakeDeployConstants.getStallProtectionConfig());
 		// 1 motor x 20A smart limit
 		enablePowerManagement(PowerPriority.MEDIUM, 10.0, 20.0);
 	}

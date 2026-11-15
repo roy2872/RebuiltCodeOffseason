@@ -19,8 +19,8 @@ public class DriveConstants {
   // PathPlanner, maple-sim). Keep deploy/pathplanner/settings.json in sync.
   public static final double robotMassKg = 52.0; // TODO: weigh with battery and bumpers
   // m(L^2+W^2)/12 for a ~0.89 m square robot. TODO: measure (e.g. from a SysId spin test)
-  public static final double robotMOI = 6.883;
-  public static final double wheelCOF = 1.2; // TODO: measure (typical tread on carpet 1.1-1.3)
+  public static final double robotMOI = 1.2;
+  public static final double wheelCOF = 1.6; // TODO: measure (typical tread on carpet 1.1-1.3)
 
   public static final double MAX_ACCELERATION = 10.0; // m/s^2
   public static final double MAX_FRONT_ACCEL = 8.0; // m/s^2
