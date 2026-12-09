@@ -73,4 +73,10 @@ public class MotorIOTalonFXSim extends MotorIOTalonFX {
 			follower.getSimState().setSupplyVoltage(12.0);
 		}
 	}
+
+	/** Simulated TalonFXs are always there. */
+	@Override
+	protected boolean isConnected(TalonFX motor) {
+		return true;
+	}
 }

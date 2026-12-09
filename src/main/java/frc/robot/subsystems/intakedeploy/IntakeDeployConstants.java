@@ -26,7 +26,7 @@ import frc.lib.sim.ServoMechanismSim;
 import frc.lib.sim.ServoMechanismSim.ServoMechanismSimConstants;
 import frc.lib.util.ControlGains.PidGains;
 import frc.robot.Constants;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 
 public class IntakeDeployConstants {
 

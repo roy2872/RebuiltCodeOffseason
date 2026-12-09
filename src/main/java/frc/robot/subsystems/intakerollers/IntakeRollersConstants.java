@@ -13,7 +13,7 @@ import frc.lib.io.MotorIOTalonSRX.MotorIOTalonSRXConfig;
 
 import frc.lib.sim.RollerSim;
 import frc.lib.sim.RollerSim.RollerSimConstants;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 import frc.robot.Constants;
 
 public class IntakeRollersConstants {

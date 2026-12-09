@@ -21,7 +21,7 @@ import frc.lib.io.MotorIOSparkMaxSim; // Assuming your simulator interface exist
 import frc.lib.sim.RollerSim;
 import frc.lib.sim.RollerSim.RollerSimConstants;
 import frc.lib.util.TunableNumber;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 import frc.robot.Constants;
 
 public class ShooterConstants {

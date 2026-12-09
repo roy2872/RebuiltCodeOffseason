@@ -184,7 +184,7 @@ public class ModuleIOTalonFX implements ModuleIO {
     turnCurrent = turnTalon.getStatorCurrent();
 
     // Configure periodic frames. Odometry signals run at the odometry rate (100 Hz on CAN 2.0);
-    // check bus utilization with the CANBusStatusLogger if more devices are added.
+    // check bus utilization in the CAN health log (CAN/rio/Utilization) if more devices are added.
     BaseStatusSignal.setUpdateFrequencyForAll(
         DriveConstants.odometryFrequency, drivePosition, turnPosition);
     BaseStatusSignal.setUpdateFrequencyForAll(

@@ -1,6 +1,7 @@
 package frc.lib.io;
 
 import com.ctre.phoenix.ErrorCode;
+import frc.lib.can.CanDeviceRegistry;
 import com.ctre.phoenix.motorcontrol.ControlMode;
 import com.ctre.phoenix.motorcontrol.InvertType;
 import com.ctre.phoenix.motorcontrol.NeutralMode;
@@ -87,6 +88,8 @@ public class MotorIOTalonSRX extends MotorIO<TalonSRXConfiguration> {
         inputsToUpdate.pidVoltage = Units.Volts.of(motor.getMotorOutputVoltage()); 
         inputsToUpdate.motorTemperature = Units.Celsius.of(motor.getTemperature());
         inputsToUpdate.acceleration = Units.RotationsPerSecondPerSecond.of(0.0); 
+        // Phoenix 5 reports a CAN timeout as the last error once the Talon's frames stop arriving
+        inputsToUpdate.connected = motor.getLastError() == ErrorCode.OK;
     }
 
     @Override
@@ -257,6 +260,7 @@ public class MotorIOTalonSRX extends MotorIO<TalonSRXConfiguration> {
         }
 
         setFollowerConfig(config.followerConfig);
+        registerCanDevices(CanDeviceRegistry.RIO_BUS, config.mainID, config.followerIDs, null);
     }
 
     /**

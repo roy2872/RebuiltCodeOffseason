@@ -84,6 +84,12 @@ public class MotorIOTalonFX extends MotorIO<TalonFXConfiguration> {
         inputsToUpdate.pidVoltage = Units.Volts.of(motor.getClosedLoopOutput().getValue());
         inputsToUpdate.motorTemperature = motor.getDeviceTemp().getValue();
         inputsToUpdate.acceleration = motor.getAcceleration().getValue();
+        inputsToUpdate.connected = isConnected(motor);
+    }
+
+    /** Whether the TalonFX's status frames are still arriving. */
+    protected boolean isConnected(TalonFX motor) {
+        return motor.isConnected();
     }
 
     private void setControl(ControlRequest request) {
@@ -275,6 +281,11 @@ public class MotorIOTalonFX extends MotorIO<TalonFXConfiguration> {
         }
 
         setFollowerConfig(config.followerConfig);
+        String[] followerBusNames = new String[config.followerIDs.length];
+        for (int i = 0; i < followerBusNames.length; i++) {
+            followerBusNames[i] = config.followerBuses[i].getName();
+        }
+        registerCanDevices(config.mainBus.getName(), config.mainID, config.followerIDs, followerBusNames);
     }
 
     /**

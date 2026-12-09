@@ -52,6 +52,12 @@ public class MotorIOSparkMaxSim extends MotorIOSparkMax {
         spark.configure(config, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
     }
 
+    /** Simulated SPARKs are always there. */
+    @Override
+    protected boolean isReadOk(SparkMax motor) {
+        return true;
+    }
+
     // REV's sim works in the logical (already inverted) direction, so the applied output and encoder
     // need no inversion handling here.
     private void runSimulation() {

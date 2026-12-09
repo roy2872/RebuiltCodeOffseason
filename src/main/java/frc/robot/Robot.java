@@ -20,7 +20,8 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.lib.logging.FilteredNT4Publisher;
-import frc.lib.util.CANBusStatusLogger;
+import frc.robot.canbus.CanHealth;
+import frc.robot.canbus.Ports;
 import frc.lib.util.power.PowerManager;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import frc.lib.visualization.RobotVisualizer;
@@ -47,9 +48,6 @@ public class Robot extends LoggedRobot {
   private Command autonomousCommand;
   private RobotContainer robotContainer;
 
-  private CANBusStatusLogger rioCAN = 
-  new CANBusStatusLogger("rio");
-
   public Robot() {
     // Record metadata
     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
@@ -75,7 +73,7 @@ public class Robot extends LoggedRobot {
         // Running on a real robot, log to a USB stick ("/U/logs")
         Logger.addDataReceiver(new WPILOGWriter("/U/logs"));
         // Logs every PDH channel's current, to see which motor draws what
-        LoggedPowerDistribution.getInstance(1, ModuleType.kRev);
+        LoggedPowerDistribution.getInstance(Ports.PDH.id, ModuleType.kRev);
         if (!DriverStation.isFMSAttached()) {
                 Logger.addDataReceiver(new NT4Publisher());
         }
@@ -128,6 +126,8 @@ public class Robot extends LoggedRobot {
     CommandScheduler.getInstance().run();
     robotContainer.periodic();
     PowerManager.mInstance.periodic();
+    // After the subsystems, so it sees this loop's connection states
+    CanHealth.mInstance.periodic();
 
     // Return to non-RT thread priority (do not modify the first argument)
     // Threads.setCurrentThreadPriority(false, 10);
@@ -142,7 +142,6 @@ public class Robot extends LoggedRobot {
   /** This function is called periodically when disabled. */
   @Override
   public void disabledPeriodic() {
-    rioCAN.logStatus();
   }
 
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */

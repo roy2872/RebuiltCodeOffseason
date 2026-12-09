@@ -15,7 +15,7 @@ import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.io.MotorIOSparkMax.MotorIOSparkMaxConfig;
 import frc.lib.sim.RollerSim;
 import frc.lib.sim.RollerSim.RollerSimConstants;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 import frc.robot.Constants;
 
 public class FeederConstants {

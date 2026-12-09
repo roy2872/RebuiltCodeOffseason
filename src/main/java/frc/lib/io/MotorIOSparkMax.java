@@ -1,6 +1,8 @@
 package frc.lib.io;
 
+import com.revrobotics.REVLibError;
 import com.revrobotics.spark.ClosedLoopSlot;
+import frc.lib.can.CanDeviceRegistry;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
@@ -75,8 +77,11 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
      */
     protected void updateMotorInputs(Inputs inputsToUpdate, SparkMax motor) {
         inputsToUpdate.position = Units.Rotations.of(motor.getEncoder().getPosition());
+        // Each getter sets the last error, so check right after reads from different status frames
+        boolean ok = isReadOk(motor);
         inputsToUpdate.velocity = Units.RotationsPerSecond.of(motor.getEncoder().getVelocity() / 60.0); // RPM to RPS
         inputsToUpdate.statorCurrent = Units.Amps.of(motor.getOutputCurrent());
+        ok &= isReadOk(motor);
         // SPARK MAX only measures motor current. Battery current is about motor current * duty cycle
         // (power in = power out), so a stalled motor at low output draws far less than it reads.
         inputsToUpdate.supplyCurrent =
@@ -84,7 +89,17 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
         inputsToUpdate.motorVoltage = Units.Volts.of(motor.getBusVoltage() * motor.getAppliedOutput());
         inputsToUpdate.pidVoltage = Units.Volts.of(motor.getBusVoltage() * motor.getAppliedOutput()); 
         inputsToUpdate.motorTemperature = Units.Celsius.of(motor.getMotorTemperature());
-        inputsToUpdate.acceleration = Units.RotationsPerSecondPerSecond.of(0.0); 
+        ok &= isReadOk(motor);
+        inputsToUpdate.acceleration = Units.RotationsPerSecondPerSecond.of(0.0);
+        inputsToUpdate.connected = ok;
+    }
+
+    /**
+     * Whether the last value read from the SPARK was fresh. When its status frames stop arriving
+     * (CAN unplugged, no power), REVLib reports a timeout / CAN disconnected error.
+     */
+    protected boolean isReadOk(SparkMax motor) {
+        return motor.getLastError() == REVLibError.kOk;
     }
 
     @Override
@@ -307,6 +322,7 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
             fConfig.follow(config.mainID, isInverted);
             followers[i].configure(fConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);
         }
+        registerCanDevices(config.bus, config.mainID, config.followerIDs, null);
     }
 
     private static ClosedLoopSlot getClosedLoopSlot(int slot) {
@@ -331,6 +347,8 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
         public AngleUnit unit = Units.Rotations;
         public TimeUnit time = Units.Seconds;
         public int mainID = -1;
+        /** CAN bus of the main and followers, for the CAN health monitor. */
+        public String bus = CanDeviceRegistry.RIO_BUS;
         public SparkMaxConfig mainConfig = new SparkMaxConfig();
         public int[] followerIDs = new int[0];
         public MotorAlignmentValue[] followerAlignment = new MotorAlignmentValue[0]; // Mapped replacement array

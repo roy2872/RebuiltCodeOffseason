@@ -1,5 +1,7 @@
 package frc.robot.generated;
 
+import frc.robot.canbus.Ports;
+
 import static edu.wpi.first.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
@@ -135,10 +137,11 @@ public class TunerConstants {
               .withSteerFrictionVoltage(kSteerFrictionVoltage)
               .withDriveFrictionVoltage(kDriveFrictionVoltage);
 
+  // CAN IDs come from Ports, so the CAN health monitor knows them too
   // Front Left
-  private static final int kFrontLeftDriveMotorId = 11;
-  private static final int kFrontLeftSteerMotorId = 12;
-  private static final int kFrontLeftEncoderId = 13;
+  private static final int kFrontLeftDriveMotorId = Ports.FL_DRIVE.id;
+  private static final int kFrontLeftSteerMotorId = Ports.FL_STEER.id;
+  private static final int kFrontLeftEncoderId = Ports.FL_ENCODER.id;
   private static final Angle kFrontLeftEncoderOffset =
       Rotations.of(-0.86-0.25 - 0.004639 - 0.003); // Degrees.of(310);
   private static final boolean kFrontLeftSteerMotorInverted = true;
@@ -147,9 +150,9 @@ public class TunerConstants {
   private static final Distance kFrontLeftYPos = Centimeters.of(20.5);
 
   // Front Right
-  private static final int kFrontRightDriveMotorId = 21;
-  private static final int kFrontRightSteerMotorId = 22;
-  private static final int kFrontRightEncoderId = 23;
+  private static final int kFrontRightDriveMotorId = Ports.FR_DRIVE.id;
+  private static final int kFrontRightSteerMotorId = Ports.FR_STEER.id;
+  private static final int kFrontRightEncoderId = Ports.FR_ENCODER.id;
   private static final Angle kFrontRightEncoderOffset =
       Rotations.of(0.138-0.25 - 0.005127+0.5 + 0.003); // Degrees.of(286.7);
   private static final boolean kFrontRightSteerMotorInverted = true;
@@ -159,9 +162,9 @@ public class TunerConstants {
   private static final Distance kFrontRightYPos = Centimeters.of(-20.5);
 
   // Back Left
-  private static final int kBackLeftDriveMotorId = 31;
-  private static final int kBackLeftSteerMotorId = 32;
-  private static final int kBackLeftEncoderId = 33;
+  private static final int kBackLeftDriveMotorId = Ports.BL_DRIVE.id;
+  private static final int kBackLeftSteerMotorId = Ports.BL_STEER.id;
+  private static final int kBackLeftEncoderId = Ports.BL_ENCODER.id;
   private static final Angle kBackLeftEncoderOffset =
     //   Rotations.of(-0.36 + 0.5-0.195-0.25 - 0.004883+0.5); // Degrees.of(131.6);
     // Rotations.of(-0.013330078125 + 0.277 -0.0477);
@@ -175,9 +178,9 @@ public class TunerConstants {
   private static final Distance kBackLeftYPos = Centimeters.of(20.5);
 
   // Back Right
-  private static final int kBackRightDriveMotorId = 41;
-  private static final int kBackRightSteerMotorId = 42;
-  private static final int kBackRightEncoderId = 43;
+  private static final int kBackRightDriveMotorId = Ports.BR_DRIVE.id;
+  private static final int kBackRightSteerMotorId = Ports.BR_STEER.id;
+  private static final int kBackRightEncoderId = Ports.BR_ENCODER.id;
   private static final Angle kBackRightEncoderOffset =
     //   Rotations.of(-0.89 + 0.5-0.26-0.25 - 0.013672+0.5); // Degrees.of(327);
     // Rotations.of(0.33984375 - 0.25 - 0.5);

@@ -9,6 +9,7 @@ import edu.wpi.first.units.TimeUnit;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.units.VoltageUnit;
 import edu.wpi.first.units.measure.*;
+import frc.lib.can.CanDeviceRegistry;
 import java.util.function.UnaryOperator;
 import org.littletonrobotics.junction.AutoLog;
 import org.littletonrobotics.junction.Logger;
@@ -254,6 +255,24 @@ public abstract class MotorIO<C> {
     }
   }
 
+  /**
+   * Tells the CAN health monitor where to read whether these motors are connected. Call from the
+   * constructor of IOs on CAN.
+   *
+   * @param bus CAN bus name, as Phoenix names it ("rio" for the roboRIO's bus).
+   * @param mainID CAN ID of the main motor.
+   * @param followerIDs CAN IDs of the followers, in the same order as the follower inputs.
+   * @param followerBuses CAN bus of each follower, or null when they share the main's bus.
+   */
+  protected final void registerCanDevices(String bus, int mainID, int[] followerIDs, String[] followerBuses) {
+    CanDeviceRegistry.register(bus, mainID, () -> inputs.connected);
+    for (int i = 0; i < followerIDs.length; i++) {
+      InputsAutoLogged followerInput = followerInputs[i];
+      String followerBus = followerBuses != null && i < followerBuses.length ? followerBuses[i] : bus;
+      CanDeviceRegistry.register(followerBus, followerIDs[i], () -> followerInput.connected);
+    }
+  }
+
   /** Logs the motor sensor values using AdvantageKit after they have been refreshed. */
   public final void logInputs(String key) {
     Logger.processInputs(key, inputs);
@@ -384,6 +403,8 @@ public abstract class MotorIO<C> {
 
   @AutoLog
   public static class Inputs {
+    /** Whether the motor controller answered on CAN this loop. Read by the CAN health monitor. */
+    public boolean connected = true;
     public AngularVelocity velocity = BaseUnits.AngleUnit.of(0.0).per(Units.Second);
     public Angle position = BaseUnits.AngleUnit.of(0.0);
     public Current statorCurrent = BaseUnits.CurrentUnit.of(0.0);
