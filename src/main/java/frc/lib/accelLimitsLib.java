@@ -1,11 +1,9 @@
 package frc.lib;
 
-import static frc.robot.Constants.CYCLE_TIME;
-import static frc.robot.subsystems.drive.DriveConstants.*;
-
-// Import WPILib standard units
 import static edu.wpi.first.units.Units.MetersPerSecond;
 import static edu.wpi.first.units.Units.Seconds;
+import static frc.robot.Constants.CYCLE_TIME;
+import static frc.robot.subsystems.drive.DriveConstants.*;
 
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.Vector;
@@ -141,8 +139,7 @@ public class accelLimitsLib {
     double maxDeltaOmega = maxRotAccel * cycleTimeSec;
 
     double limitedOmega =
-        Math.max(
-            currentOmega - maxDeltaOmega, Math.min(currentOmega + maxDeltaOmega, wantedOmega));
+        Math.max(currentOmega - maxDeltaOmega, Math.min(currentOmega + maxDeltaOmega, wantedOmega));
 
     // ==========================================================
     // FINAL: Apply the fully limited acceleration to our current velocity

@@ -18,8 +18,27 @@ import org.junit.jupiter.api.Test;
 class VisionRoiControllerTest {
   private static final VisionRoiController.Tuning TUNING =
       new VisionRoiController.Tuning(
-          0.1651, 0.5, 0.12, 0.6, 0.03, 10.0, 20.0, 0.3, 0.1, Math.toRadians(2.0), 0.35, 0.3, 1.0,
-          20.0, 1.3, 1.0, 4.0, 0.97, 4.0, 1.5, 0.5);
+          0.1651,
+          0.5,
+          0.12,
+          0.6,
+          0.03,
+          10.0,
+          20.0,
+          0.3,
+          0.1,
+          Math.toRadians(2.0),
+          0.35,
+          0.3,
+          1.0,
+          20.0,
+          1.3,
+          1.0,
+          4.0,
+          0.97,
+          4.0,
+          1.5,
+          0.5);
   private static final Capabilities LIMELIGHT =
       new Capabilities(true, new double[] {1.0, 1.5, 2.0, 3.0, 4.0}, 0.0);
   private static final RobotMotion STILL = new RobotMotion(0.0, 0.0, 0.0, 0.0);
@@ -40,8 +59,7 @@ class VisionRoiControllerTest {
 
   private static Frame frame(double timestamp, double yawDeg, double pitchDeg, double distance) {
     return new Frame(
-        timestamp,
-        List.of(new TagSample(7, yawDeg, pitchDeg, areaPercentAt(distance), distance)));
+        timestamp, List.of(new TagSample(7, yawDeg, pitchDeg, areaPercentAt(distance), distance)));
   }
 
   private static void assertInsideImage(CropWindow crop) {
@@ -93,8 +111,7 @@ class VisionRoiControllerTest {
     VisionRoiController roi = controller(LIMELIGHT);
     Output seen = roi.update(List.of(frame(0.0, 0.0, 0.0, 3.0)), 0.04, STILL);
     Output missed =
-        roi.update(
-            List.of(new Frame(0.03, List.of()), new Frame(0.06, List.of())), 0.08, STILL);
+        roi.update(List.of(new Frame(0.03, List.of()), new Frame(0.06, List.of())), 0.08, STILL);
     assertTrue(missed.crop().areaFraction() > seen.crop().areaFraction());
   }
 

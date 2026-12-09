@@ -75,14 +75,14 @@ public class VisionIOPhoton implements VisionIO {
    * @param options PhotonVision-only settings
    * @param headingSupplier robot heading, used by the single-tag solves
    */
-  public VisionIOPhoton(CameraConfig config, Options options, Supplier<Rotation2d> headingSupplier) {
+  public VisionIOPhoton(
+      CameraConfig config, Options options, Supplier<Rotation2d> headingSupplier) {
     this.config = config;
     this.options = options;
     this.headingSupplier = headingSupplier;
     camera = new PhotonCamera(config.name());
     camera.setPipelineIndex(options.pipelineIndex());
-    poseEstimator =
-        new PhotonPoseEstimator(VisionConstants.aprilTagLayout, config.robotToCamera());
+    poseEstimator = new PhotonPoseEstimator(VisionConstants.aprilTagLayout, config.robotToCamera());
 
     if (options.singleTagMethod() == SingleTagMethod.CONSTRAINED_SOLVEPNP) {
       // Otherwise it loads on the first single-tag frame and stalls that loop
@@ -171,7 +171,10 @@ public class VisionIOPhoton implements VisionIO {
             false,
             CONSTRAINED_HEADING_SCALE_FACTOR);
     if (constrained.isEmpty()
-        || constrained.get().estimatedPose.getTranslation()
+        || constrained
+                .get()
+                .estimatedPose
+                .getTranslation()
                 .getDistance(trig.get().estimatedPose.getTranslation())
             > MAX_CONSTRAINED_SEED_DISTANCE) {
       return trig;

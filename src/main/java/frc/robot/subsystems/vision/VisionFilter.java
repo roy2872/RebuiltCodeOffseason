@@ -21,14 +21,15 @@ import java.util.Optional;
  *   latencyFactor = 1 + kLatency * age
  * </pre>
  *
- * All the k values are TunableNumbers. Fit base and kDistance with the stationary calibration (log a
- * still robot at measured spots, compute the spread of each spot's poses, fit sigma(d)).
+ * All the k values are TunableNumbers. Fit base and kDistance with the stationary calibration (log
+ * a still robot at measured spots, compute the spread of each spot's poses, fit sigma(d)).
  */
 public final class VisionFilter {
   private VisionFilter() {}
 
   // Translation std dev model
-  private static final TunableNumber linearBase = new TunableNumber("Vision/StdDev/LinearBase", 0.004);
+  private static final TunableNumber linearBase =
+      new TunableNumber("Vision/StdDev/LinearBase", 0.004);
   private static final TunableNumber kDistance = new TunableNumber("Vision/StdDev/kDistance", 1.0);
   private static final TunableNumber kSpeed = new TunableNumber("Vision/StdDev/kSpeed", 0.5);
   private static final TunableNumber kTurn = new TunableNumber("Vision/StdDev/kTurn", 0.5);
@@ -40,7 +41,8 @@ public final class VisionFilter {
       new TunableNumber("Vision/StdDev/Megatag2Factor", 0.5);
 
   // Heading std dev, only used for good multi-tag solves (see useVisionHeading)
-  private static final TunableNumber angularBase = new TunableNumber("Vision/StdDev/AngularBase", 0.05);
+  private static final TunableNumber angularBase =
+      new TunableNumber("Vision/StdDev/AngularBase", 0.05);
   private static final TunableNumber maxHeadingTagDistance =
       new TunableNumber("Vision/MaxHeadingTagDistance", 4.0);
   private static final TunableNumber maxHeadingAmbiguity =
@@ -54,10 +56,13 @@ public final class VisionFilter {
       new TunableNumber("Vision/MaxMegatag2YawRateDegPerSec", 720.0);
 
   // Outlier gate
-  private static final TunableNumber gateMinMeters = new TunableNumber("Vision/Gate/MinMeters", 0.75);
+  private static final TunableNumber gateMinMeters =
+      new TunableNumber("Vision/Gate/MinMeters", 0.75);
   private static final TunableNumber gateSigmas = new TunableNumber("Vision/Gate/Sigmas", 4.0);
-  private static final TunableNumber gateRecoverCount = new TunableNumber("Vision/Gate/RecoverCount", 8);
-  private static final TunableNumber gateAgreeMeters = new TunableNumber("Vision/Gate/AgreeMeters", 0.3);
+  private static final TunableNumber gateRecoverCount =
+      new TunableNumber("Vision/Gate/RecoverCount", 8);
+  private static final TunableNumber gateAgreeMeters =
+      new TunableNumber("Vision/Gate/AgreeMeters", 0.3);
 
   /**
    * What the filter knows about the robot when an observation arrives.

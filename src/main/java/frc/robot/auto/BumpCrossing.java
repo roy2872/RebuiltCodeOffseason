@@ -30,22 +30,28 @@ public final class BumpCrossing {
 
   public static final double FIELD_LENGTH = 16.541;
   public static final double FIELD_WIDTH = 8.052;
+
   /** Hub line centers, field coordinates (from maple-sim's Arena2026Rebuilt). */
   public static final double BLUE_HUB_LINE_X = 4.5974;
+
   public static final double RED_HUB_LINE_X = FIELD_LENGTH - BLUE_HUB_LINE_X;
   // Each hub line: the hub (47 in) in the middle, a bump on either side, 217 in end to end
   private static final double HUB_Y = 4.034536;
   private static final double HUB_HALF_WIDTH = Units.inchesToMeters(47.0) / 2.0;
   private static final double RAMPS_HALF_WIDTH = Units.inchesToMeters(217.0) / 2.0;
   private static final double BUMP_OFFSET_FROM_HUB = (HUB_HALF_WIDTH + RAMPS_HALF_WIDTH) / 2.0;
+
   /** Bump centers along y, the same on both hub lines (the field is rotationally symmetric). */
   public static final double[] BUMP_Y = {
     HUB_Y - BUMP_OFFSET_FROM_HUB, HUB_Y + BUMP_OFFSET_FROM_HUB
   };
+
   /** Half the bump's depth along x, from the hub line to the foot of a ramp. */
   public static final double BUMP_HALF_DEPTH = Units.inchesToMeters(53.0) / 2.0;
+
   /** Ramp angle from the game manual. */
   public static final double RAMP_DEGREES = 15.0;
+
   /** Start/end of the straight crossing from the line center: clear of the line at any heading. */
   public static final double APPROACH_OFFSET = BUMP_HALF_DEPTH + DriveConstants.SWEPT_RADIUS + 0.1;
 
@@ -76,9 +82,10 @@ public final class BumpCrossing {
   /** The hub lines between two x positions, in the order they are crossed. */
   public static List<Double> linesBetween(double fromX, double toX) {
     List<Double> lines = new ArrayList<>();
-    for (double line : fromX < toX
-        ? new double[] {BLUE_HUB_LINE_X, RED_HUB_LINE_X}
-        : new double[] {RED_HUB_LINE_X, BLUE_HUB_LINE_X}) {
+    for (double line :
+        fromX < toX
+            ? new double[] {BLUE_HUB_LINE_X, RED_HUB_LINE_X}
+            : new double[] {RED_HUB_LINE_X, BLUE_HUB_LINE_X}) {
       if ((fromX - line) * (toX - line) < 0) {
         lines.add(line);
       }
@@ -94,8 +101,8 @@ public final class BumpCrossing {
   }
 
   /**
-   * The crossings needed to get from {@code from} to {@code to}, field coordinates. Each one uses the
-   * bump that keeps the trip shortest. Empty when both are in the same zone.
+   * The crossings needed to get from {@code from} to {@code to}, field coordinates. Each one uses
+   * the bump that keeps the trip shortest. Empty when both are in the same zone.
    */
   public static List<Crossing> plan(Pose2d from, Pose2d to) {
     List<Crossing> crossings = new ArrayList<>();
@@ -164,13 +171,14 @@ public final class BumpCrossing {
     if (fromHub < HUB_HALF_WIDTH || fromHub > RAMPS_HALF_WIDTH) return 0.0;
     double fromLine =
         Math.min(
-            Math.abs(position.getX() - BLUE_HUB_LINE_X), Math.abs(position.getX() - RED_HUB_LINE_X));
+            Math.abs(position.getX() - BLUE_HUB_LINE_X),
+            Math.abs(position.getX() - RED_HUB_LINE_X));
     return Math.max(0.0, BUMP_HALF_DEPTH - fromLine) * Math.tan(Math.toRadians(RAMP_DEGREES));
   }
 
   /**
-   * The gyro's {pitch, roll} in degrees for the robot at {@code pose}, from the bump height under each
-   * wheel. maple-sim is flat, so the simulated gyro uses this.
+   * The gyro's {pitch, roll} in degrees for the robot at {@code pose}, from the bump height under
+   * each wheel. maple-sim is flat, so the simulated gyro uses this.
    */
   public static double[] simulatedTiltDegrees(Pose2d pose) {
     double[] height = new double[4];

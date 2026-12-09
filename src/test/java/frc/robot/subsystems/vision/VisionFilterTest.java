@@ -71,7 +71,8 @@ class VisionFilterTest {
     var spinning = new VisionFilter.Context(true, 0.0, Math.toRadians(900), 0.03, false);
     assertEquals(
         Optional.of("SpinningTooFast"),
-        VisionFilter.rejectReason(observation(ObservationType.MEGATAG_2, 2, 2.0, 0.0, 0.0), spinning));
+        VisionFilter.rejectReason(
+            observation(ObservationType.MEGATAG_2, 2, 2.0, 0.0, 0.0), spinning));
   }
 
   @Test

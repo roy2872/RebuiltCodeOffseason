@@ -13,8 +13,8 @@ import org.littletonrobotics.junction.Logger;
 /**
  * Tracks which hub is active during a REBUILT match.
  *
- * <p>Teleop (140 s) is a 10 s transition with both hubs active, four 25 s alliance shifts where only
- * one hub is active, and a 30 s end game with both active. After auto the FMS game data is the
+ * <p>Teleop (140 s) is a 10 s transition with both hubs active, four 25 s alliance shifts where
+ * only one hub is active, and a 30 s end game with both active. After auto the FMS game data is the
  * alliance ('R' or 'B') whose hub is inactive in shift 1; shifts then alternate.
  *
  * <p>Fallbacks: without FMS match time (-1) a local timer started at teleop init is used, and with
@@ -29,10 +29,12 @@ public class HubShiftTracker {
   public static final double END_GAME_START = 30.0;
 
   /**
-   * Feeding is allowed when our hub will be active this long from now, about the fuel's flight time,
-   * so fuel lands while the hub counts it. Also stops feeding this long before our hub turns off.
+   * Feeding is allowed when our hub will be active this long from now, about the fuel's flight
+   * time, so fuel lands while the hub counts it. Also stops feeding this long before our hub turns
+   * off.
    */
-  private static final TunableNumber scoreLeadSeconds = new TunableNumber("HubShift/ScoreLeadSeconds", 0.5);
+  private static final TunableNumber scoreLeadSeconds =
+      new TunableNumber("HubShift/ScoreLeadSeconds", 0.5);
 
   public enum Phase {
     DISABLED,
@@ -54,7 +56,8 @@ public class HubShiftTracker {
       Phase phase, boolean ourHubActive, double secondsUntilChange, boolean gameDataValid) {}
 
   private final Alert gameDataAlert =
-      new Alert("Hub shift: no FMS game data, assuming our hub is always active", AlertType.kWarning);
+      new Alert(
+          "Hub shift: no FMS game data, assuming our hub is always active", AlertType.kWarning);
   private final Timer teleopTimer = new Timer();
   private State state = new State(Phase.DISABLED, true, Double.POSITIVE_INFINITY, false);
   private boolean canScore = true;
@@ -111,7 +114,9 @@ public class HubShiftTracker {
     return state.ourHubActive();
   }
 
-  /** Whether fuel fed now would score: our hub is active when it lands, or Hub Always Active is on. */
+  /**
+   * Whether fuel fed now would score: our hub is active when it lands, or Hub Always Active is on.
+   */
   public boolean canScore() {
     return canScore;
   }
@@ -123,7 +128,11 @@ public class HubShiftTracker {
    * @param gameData FMS game data: the alliance whose hub is inactive in shift 1
    */
   public static State compute(
-      boolean auto, boolean teleop, double teleopTimeRemaining, String gameData, Alliance ourAlliance) {
+      boolean auto,
+      boolean teleop,
+      double teleopTimeRemaining,
+      String gameData,
+      Alliance ourAlliance) {
     if (auto) {
       return new State(Phase.AUTO, true, Double.POSITIVE_INFINITY, true);
     }

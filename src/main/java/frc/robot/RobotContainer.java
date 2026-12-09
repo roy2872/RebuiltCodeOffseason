@@ -13,9 +13,6 @@
 
 package frc.robot;
 
-import org.ironmaple.simulation.SimulatedArena;
-import org.littletonrobotics.junction.AutoLog;
-import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
@@ -26,11 +23,10 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.auto.ModularAutoChooser;
 import frc.lib.util.AllianceFlipping;
-import frc.robot.auto.BumpCrossing;
-import frc.robot.auto.RebuiltAutos;
-import java.util.Optional;
 import frc.lib.util.TableLoader;
 import frc.lib.visualization.RobotVisualizer;
+import frc.robot.auto.BumpCrossing;
+import frc.robot.auto.RebuiltAutos;
 import frc.robot.commands.DriveCommands;
 import frc.robot.commands.SelfTest;
 import frc.robot.controllers.ControllerInterface;
@@ -45,6 +41,10 @@ import frc.robot.subsystems.vision.VisionIOLimelight;
 import frc.robot.subsystems.vision.VisionIOPhoton;
 import frc.robot.subsystems.vision.VisionIOPhotonSim;
 import frc.robot.subsystems.vision.VisionRoiController.RobotMotion;
+import java.util.Optional;
+import org.ironmaple.simulation.SimulatedArena;
+import org.littletonrobotics.junction.AutoLog;
+import org.littletonrobotics.junction.Logger;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a
@@ -73,14 +73,16 @@ public class RobotContainer {
   /** The container for the robot. Contains subsystems, IO devices, and commands. */
   public RobotContainer() {
     Constants.RobotState.shooterTableData = TableLoader.loadFromCSV("hubSolutions.csv");
-    Constants.RobotState.fetchingTableData = TableLoader.loadDoubleMapFromCSV("fetchingSolutions.csv");
+    Constants.RobotState.fetchingTableData =
+        TableLoader.loadDoubleMapFromCSV("fetchingSolutions.csv");
     RobotVisualization.configure();
     // Picked on the dashboard: Xbox by default on the robot, the simulation mapping otherwise
     controller = new SwitchableController();
     if (Constants.currentMode == Constants.Mode.SIM) {
-      fuelSim = new RobotFuelSim(
-          Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
-          Drive.mInstance.driveSimulation::getDriveTrainSimulatedChassisSpeedsFieldRelative);
+      fuelSim =
+          new RobotFuelSim(
+              Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
+              Drive.mInstance.driveSimulation::getDriveTrainSimulatedChassisSpeedsFieldRelative);
     }
 
     vision =
@@ -104,8 +106,8 @@ public class RobotContainer {
   }
 
   /**
-   * A Limelight on the robot. In simulation it becomes a PhotonVision sim camera with the same optics
-   * and mounting, so localization can be tested without the hardware.
+   * A Limelight on the robot. In simulation it becomes a PhotonVision sim camera with the same
+   * optics and mounting, so localization can be tested without the hardware.
    */
   private static VisionIO limelight(CameraConfig config, VisionIOLimelight.Options options) {
     return switch (Constants.currentMode) {
@@ -119,13 +121,15 @@ public class RobotContainer {
               VisionIOPhotonSim.SimOptions.DEFAULT,
               Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
               RobotState.mInstance::getRotation);
-      // Replayed robot: no hardware, inputs come from the log. Keeps the name so the log keys match.
-      default -> new VisionIO() {
-        @Override
-        public String getName() {
-          return config.name();
-        }
-      };
+      // Replayed robot: no hardware, inputs come from the log. Keeps the name so the log keys
+      // match.
+      default ->
+          new VisionIO() {
+            @Override
+            public String getName() {
+              return config.name();
+            }
+          };
     };
   }
 
@@ -141,21 +145,28 @@ public class RobotContainer {
   private void configureButtonBindings() {
 
     final Runnable resetGyro =
-        () -> RobotState.mInstance.resetPose(
-            simInputs.isSimulation
-                ? simInputs.groundTruthPose
-                : new Pose2d(
-                    RobotState.mInstance.getEstimatedPose().getTranslation(),
-                    AllianceFlipping.apply(Rotation2d.fromDegrees(0))));
+        () ->
+            RobotState.mInstance.resetPose(
+                simInputs.isSimulation
+                    ? simInputs.groundTruthPose
+                    : new Pose2d(
+                        RobotState.mInstance.getEstimatedPose().getTranslation(),
+                        AllianceFlipping.apply(Rotation2d.fromDegrees(0))));
 
     Drive.mInstance.setDefaultCommand(
-      DriveCommands.joystickDrive(Drive.mInstance, 
-        controller::xVelocityAnalog, controller::yVelocityAnalog, controller::rotationVelocityAnalog,
-        DashboardOverrides.ROBOT_RELATIVE::get));
+        DriveCommands.joystickDrive(
+            Drive.mInstance,
+            controller::xVelocityAnalog,
+            controller::yVelocityAnalog,
+            controller::rotationVelocityAnalog,
+            DashboardOverrides.ROBOT_RELATIVE::get));
 
-    controller.resetGyroButton().onTrue(Commands.runOnce(resetGyro).ignoringDisable(true).alongWith(
-    Commands.print("reset gyro")
-    ));
+    controller
+        .resetGyroButton()
+        .onTrue(
+            Commands.runOnce(resetGyro)
+                .ignoringDisable(true)
+                .alongWith(Commands.print("reset gyro")));
 
     bindShoot(controller.shootButton(), true);
 
@@ -180,8 +191,8 @@ public class RobotContainer {
   }
 
   /**
-   * Shoots while {@code button} is held. With Disable Shoot Auto Align on, the shot doesn't take the
-   * drive, so the driver keeps driving and aims by hand.
+   * Shoots while {@code button} is held. With Disable Shoot Auto Align on, the shot doesn't take
+   * the drive, so the driver keeps driving and aims by hand.
    *
    * @param atHub true to score in the hub, false to ferry
    */
@@ -227,7 +238,8 @@ public class RobotContainer {
     updateSimulationInputs();
     if (!simInputs.isSimulation) return;
 
-    // Move the simulated robot too. Resetting only the estimate leaves it offset from the true pose, and
+    // Move the simulated robot too. Resetting only the estimate leaves it offset from the true
+    // pose, and
     // vision never corrects heading, so aiming would be off by however far the robot had turned.
     Pose2d resetPose = new Pose2d(3, 3, new Rotation2d());
     if (Constants.currentMode == Constants.Mode.SIM) {
@@ -243,7 +255,8 @@ public class RobotContainer {
     SimulatedArena.getInstance().simulationPeriodic();
     fuelSim.periodic();
     Logger.recordOutput(
-        "FieldSimulation/RobotPosition", Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose());
+        "FieldSimulation/RobotPosition",
+        Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose());
   }
 
   public void autonomousInit() {
@@ -254,9 +267,8 @@ public class RobotContainer {
     // driveSimulation.setSimulationWorldPose(RobotState.getInstance().getEstimatedPose());
   }
 
-  public void disabledInit() {
-  }
-  
+  public void disabledInit() {}
+
   /** The pit self test, run when Test mode starts. */
   public Command getSelfTestCommand() {
     return selfTest.command();

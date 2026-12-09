@@ -128,7 +128,8 @@ public class Vision extends SubsystemBase {
         Logger.recordOutput(calibration + "Y", observation.pose().getY());
         Logger.recordOutput(calibration + "Distance", observation.averageTagDistance());
         Logger.recordOutput(calibration + "TagCount", observation.tagCount());
-        Logger.recordOutput(calibration + "Megatag2", observation.type() == ObservationType.MEGATAG_2);
+        Logger.recordOutput(
+            calibration + "Megatag2", observation.type() == ObservationType.MEGATAG_2);
 
         // send to pose estimator
         consumer.accept(

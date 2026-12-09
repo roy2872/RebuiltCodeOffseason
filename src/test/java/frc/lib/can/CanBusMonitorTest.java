@@ -64,7 +64,7 @@ class CanBusMonitorTest {
 
     talking[2] = true;
     talking[3] = true;
-    run(1.0);
+    run(CanBusMonitor.RECOVERED_AFTER_SECONDS + 0.5);
     assertTrue(monitor.getActiveFaults().isEmpty());
     assertEquals(1, monitor.getHistory().size());
     assertEquals(1, monitor.getHistory().values().iterator().next());
@@ -75,9 +75,9 @@ class CanBusMonitorTest {
     run(CanBusMonitor.BOOT_GRACE_SECONDS + 0.5);
     for (int flicker = 0; flicker < 3; flicker++) {
       talking[1] = false;
-      run(0.2); // lost, but back before it settles
+      run(0.2); // a short dropout, still counts as lost until it answers steadily again
       talking[1] = true;
-      run(0.5);
+      run(CanBusMonitor.RECOVERED_AFTER_SECONDS + 0.5);
     }
     assertTrue(monitor.getActiveFaults().isEmpty());
     var history = monitor.getHistory();
@@ -85,6 +85,20 @@ class CanBusMonitorTest {
     String text = history.keySet().iterator().next();
     assertTrue(text.contains("B (11) lost but devices after it still talk"), text);
     assertEquals(3, history.get(text));
+  }
+
+  @Test
+  void flickeringDeviceDoesNotHideOtherFaults() {
+    // A is gone for good, D answers only now and then (like a SPARK behind a bad connector)
+    talking[0] = false;
+    for (int i = 0; i < 400; i++) {
+      talking[3] = i % 12 == 0;
+      SimHooks.stepTiming(0.02);
+      monitor.periodic();
+    }
+    List<String> faults = monitor.getActiveFaults();
+    assertTrue(faults.stream().anyMatch(f -> f.contains("A (10) lost")), faults.toString());
+    assertTrue(faults.stream().anyMatch(f -> f.contains("D (13)")), faults.toString());
   }
 
   @Test

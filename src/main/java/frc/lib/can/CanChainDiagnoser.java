@@ -11,8 +11,8 @@ import java.util.List;
  * pass the CAN wires through even when they have no power, so:
  *
  * <ul>
- *   <li>A device that drops out while devices after it still talk lost power or failed itself.
- *       The CAN wire is fine.
+ *   <li>A device that drops out while devices after it still talk lost power or failed itself. The
+ *       CAN wire is fine.
  *   <li>A device that drops out together with every device after it means the CAN wire (or a
  *       connector) is broken just before it.
  *   <li>Everything dropping out means the problem is at the controller end, or the bus is shorted.

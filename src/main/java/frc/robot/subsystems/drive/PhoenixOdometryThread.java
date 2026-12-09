@@ -18,6 +18,7 @@ import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.StatusSignal;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.wpilibj.RobotController;
+import frc.lib.util.PhoenixUtil;
 import frc.robot.generated.TunerConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +33,12 @@ import java.util.function.DoubleSupplier;
  * that {@link Drive#periodic()} drains every cycle.
  *
  * <p>On a CAN FD bus (CANivore) the thread blocks on {@code waitForAll}. On the roboRIO's CAN 2.0
- * bus that isn't supported, so it sleeps one period and reads the latest values; the signals must be
- * set to update at {@link DriveConstants#odometryFrequency} so each read is a fresh sample.
+ * bus that isn't supported, so it sleeps one period and reads the latest values; the signals must
+ * be set to update at {@link DriveConstants#odometryFrequency} so each read is a fresh sample.
  */
 public class PhoenixOdometryThread extends Thread {
-  private final Lock signalsLock = new ReentrantLock(); // Prevents conflicts when registering signals
+  private final Lock signalsLock =
+      new ReentrantLock(); // Prevents conflicts when registering signals
   private BaseStatusSignal[] phoenixSignals = new BaseStatusSignal[0];
   private final List<DoubleSupplier> genericSignals = new ArrayList<>();
   private final List<Queue<Double>> phoenixQueues = new ArrayList<>();
@@ -67,8 +69,8 @@ public class PhoenixOdometryThread extends Thread {
   }
 
   /**
-   * Registers a Phoenix signal to be read from the thread. Pass a clone ({@code signal.clone()}), since
-   * StatusSignal objects aren't thread safe and the main loop refreshes its own copy.
+   * Registers a Phoenix signal to be read from the thread. Pass a clone ({@code signal.clone()}),
+   * since StatusSignal objects aren't thread safe and the main loop refreshes its own copy.
    */
   public Queue<Double> registerSignal(StatusSignal<Angle> signal) {
     Queue<Double> queue = new ArrayBlockingQueue<>(20);
@@ -126,7 +128,7 @@ public class PhoenixOdometryThread extends Thread {
           // "waitForAll" can't block on multiple signals on a bus that is not CAN FD, so sleep
           // one period and read the latest values instead
           Thread.sleep((long) (1000.0 / DriveConstants.odometryFrequency));
-          if (phoenixSignals.length > 0) BaseStatusSignal.refreshAll(phoenixSignals);
+          if (phoenixSignals.length > 0) PhoenixUtil.refreshQuietly(phoenixSignals);
         }
       } catch (InterruptedException e) {
         e.printStackTrace();

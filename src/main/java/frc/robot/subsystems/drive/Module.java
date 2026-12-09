@@ -1,5 +1,7 @@
 package frc.robot.subsystems.drive;
 
+import static edu.wpi.first.units.Units.Meters;
+
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
@@ -8,9 +10,6 @@ import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import frc.lib.can.CanDeviceRegistry;
 import frc.robot.canbus.Ports;
-
-import static edu.wpi.first.units.Units.Meters;
-
 import org.littletonrobotics.junction.Logger;
 
 public class Module {
@@ -35,12 +34,10 @@ public class Module {
   private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
   private double[] odometryTimestamps = new double[] {};
 
-  public Module(
-      ModuleIO io,
-      int index
-      //, SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+  public Module(ModuleIO io, int index
+      // , SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
       //     constants
-          ) {
+      ) {
     this.io = io;
     this.index = index;
     // this.constants = constants;
@@ -77,7 +74,8 @@ public class Module {
     odometryPositions = new SwerveModulePosition[sampleCount];
     odometryTimestamps = new double[sampleCount];
     for (int i = 0; i < sampleCount; i++) {
-      double positionMeters = inputs.odometryDrivePositionsRad[i] * DriveConstants.WHEEL_RADIUS.in(Meters);
+      double positionMeters =
+          inputs.odometryDrivePositionsRad[i] * DriveConstants.WHEEL_RADIUS.in(Meters);
       Rotation2d angle = inputs.odometryTurnPositions[i];
       odometryPositions[i] = new SwerveModulePosition(positionMeters, angle);
       odometryTimestamps[i] = inputs.odometryTimestamps[i];

@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 class NestedInterpolatingTreeMapTest {
   private static NestedInterpolatingTreeMap<Double, Translation3d> table() {
     NestedInterpolatingTreeMap<Double, Translation3d> table =
-        new NestedInterpolatingTreeMap<>((a, b, query) -> (query - a) / (b - a), Translation3d::interpolate);
+        new NestedInterpolatingTreeMap<>(
+            (a, b, query) -> (query - a) / (b - a), Translation3d::interpolate);
     table.put(1.0, 0.0, new Translation3d(1, 10, 100));
     table.put(2.0, 0.0, new Translation3d(2, 20, 200));
     return table;

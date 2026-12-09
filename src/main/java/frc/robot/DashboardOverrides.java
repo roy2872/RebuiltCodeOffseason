@@ -21,27 +21,45 @@ public final class DashboardOverrides {
   private static final List<OverrideSwitch> ALL = new ArrayList<>();
 
   /** Score even while our hub is inactive (skips the hub-shift feed lockout). */
-  public static final OverrideSwitch HUB_ALWAYS_ACTIVE = new OverrideSwitch("Hub Always Active", false, true);
+  public static final OverrideSwitch HUB_ALWAYS_ACTIVE =
+      new OverrideSwitch("Hub Always Active", false, true);
+
   /** Odometry only. Vision is still read and logged but not fused into the pose estimate. */
-  public static final OverrideSwitch DISABLE_VISION = new OverrideSwitch("Disable Vision", false, true);
+  public static final OverrideSwitch DISABLE_VISION =
+      new OverrideSwitch("Disable Vision", false, true);
+
   /** Vision is unreliable: hub shots use the fixed close-shot preset instead of the table. */
   public static final OverrideSwitch VISION_FALLBACK_PRESETS =
       new OverrideSwitch("Vision Fallback Presets", false, true);
+
   /** Hub shots use a fixed flywheel speed trimmed by FlywheelBias instead of the shooting table. */
-  public static final OverrideSwitch MANUAL_SHOOTING = new OverrideSwitch("Manual Shooting", true, false);
+  public static final OverrideSwitch MANUAL_SHOOTING =
+      new OverrideSwitch("Manual Shooting", true, false);
+
   /** The shoot button ferries instead of scoring in the hub. */
-  public static final OverrideSwitch FORCE_FERRY = new OverrideSwitch("Force Ferry Mode", false, true);
+  public static final OverrideSwitch FORCE_FERRY =
+      new OverrideSwitch("Force Ferry Mode", false, true);
+
   /** Driver translation is robot relative instead of field relative. */
-  public static final OverrideSwitch ROBOT_RELATIVE = new OverrideSwitch("Robot Relative Drive", false, true);
-  /** Shooting does not turn the robot toward the target; the driver aims and feeding doesn't wait on heading. */
+  public static final OverrideSwitch ROBOT_RELATIVE =
+      new OverrideSwitch("Robot Relative Drive", false, true);
+
+  /**
+   * Shooting does not turn the robot toward the target; the driver aims and feeding doesn't wait on
+   * heading.
+   */
   public static final OverrideSwitch DISABLE_SHOOT_AUTO_ALIGN =
       new OverrideSwitch("Disable Shoot Auto Align", false, true);
 
   // One-shot buttons: they turn themselves back off once their command starts
-  public static final OverrideSwitch INTAKE_FORCE_HOME = new OverrideSwitch("Intake Force Home", false, false);
-  public static final OverrideSwitch HOOD_FORCE_HOME = new OverrideSwitch("Hood Force Home", false, false);
+  public static final OverrideSwitch INTAKE_FORCE_HOME =
+      new OverrideSwitch("Intake Force Home", false, false);
+  public static final OverrideSwitch HOOD_FORCE_HOME =
+      new OverrideSwitch("Hood Force Home", false, false);
+
   /** Runs the pit self test (robot must be enabled; Test mode runs it on its own). */
-  public static final OverrideSwitch RUN_SELF_TEST = new OverrideSwitch("Run Self Test", false, false);
+  public static final OverrideSwitch RUN_SELF_TEST =
+      new OverrideSwitch("Run Self Test", false, false);
 
   private DashboardOverrides() {}
 
@@ -53,8 +71,8 @@ public final class DashboardOverrides {
   }
 
   /**
-   * Runs {@code command} each time {@code button} is switched on, then switches it back off. A logged
-   * dashboard toggle rather than a command button, which replay would never see pressed.
+   * Runs {@code command} each time {@code button} is switched on, then switches it back off. A
+   * logged dashboard toggle rather than a command button, which replay would never see pressed.
    */
   public static void bindOneShot(OverrideSwitch button, Command command) {
     new Trigger(button::get)

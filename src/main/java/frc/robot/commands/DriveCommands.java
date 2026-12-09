@@ -19,7 +19,6 @@ import frc.robot.Constants;
 import frc.robot.RobotState;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.DriveConstants;
-
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.LinkedList;
@@ -27,9 +26,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
-
 import org.littletonrobotics.junction.Logger;
-
 
 public class DriveCommands {
   public static final double deadband = 0.15;
@@ -46,30 +43,31 @@ public class DriveCommands {
       new TunableNumber("DriveCommands/Launching/kP", 8.0);
   private static final TunableNumber driveLaunchKd =
       new TunableNumber("DriveCommands/Launching/kD", 0.5);
-//   private static final TunableNumber driveYawLaunchToleranceDeg =
-//       new TunableNumber("DriveCommands/Launching/YawToleranceDeg", 10.0);
-//   private static final TunableNumber drivePitchLaunchToleranceDeg =
-//       new TunableNumber("DriveCommands/Launching/PitchToleranceDeg", 5.0);
-//   private static final TunableNumber driveRollLaunchToleranceDeg =
-//       new TunableNumber("DriveCommands/Launching/RollToleranceDeg", 5.0);
-//   private static final TunableNumber driveYawPassToleranceDeg =
-//       new TunableNumber("DriveCommands/Passing/YawToleranceDeg", 15.0);
-//   private static final TunableNumber drivePitchPassToleranceDeg =
-//       new TunableNumber("DriveCommands/Passing/PitchToleranceDeg", 5.0);
-//   private static final TunableNumber driveRollPassToleranceDeg =
-//       new TunableNumber("DriveCommands/Passing/RollToleranceDeg", 5.0);
 
-//   private static final TunableNumber lockMetersPerSecondThreshold =
-//       new TunableNumber("DriveCommands/Launching/LockMetersPerSecThreshold", 0.1);
-//   private static final TunableNumber lockOmegaRadsPerSecThreshold =
-//       new TunableNumber("DriveCommands/Launching/LockOmegaRadsPerSecThreshold", 0.15);
+  //   private static final TunableNumber driveYawLaunchToleranceDeg =
+  //       new TunableNumber("DriveCommands/Launching/YawToleranceDeg", 10.0);
+  //   private static final TunableNumber drivePitchLaunchToleranceDeg =
+  //       new TunableNumber("DriveCommands/Launching/PitchToleranceDeg", 5.0);
+  //   private static final TunableNumber driveRollLaunchToleranceDeg =
+  //       new TunableNumber("DriveCommands/Launching/RollToleranceDeg", 5.0);
+  //   private static final TunableNumber driveYawPassToleranceDeg =
+  //       new TunableNumber("DriveCommands/Passing/YawToleranceDeg", 15.0);
+  //   private static final TunableNumber drivePitchPassToleranceDeg =
+  //       new TunableNumber("DriveCommands/Passing/PitchToleranceDeg", 5.0);
+  //   private static final TunableNumber driveRollPassToleranceDeg =
+  //       new TunableNumber("DriveCommands/Passing/RollToleranceDeg", 5.0);
 
-//   private static final TunableNumber driveLaunchMaxPolarVelocityRadPerSec =
-//       new TunableNumber("DriveCommands/Launching/MaxPolarVelocityRadPerSec", 0.4);
-//   private static final TunableNumber driveLauncherCORMinErrorDeg =
-//       new TunableNumber("DriveCommands/Launching/DriveLauncherCORMinErrorDeg", 15.0);
-//   private static final TunableNumber driveLauncherCORMaxErrorDeg =
-//       new TunableNumber("DriveCommands/Launching/DriveLauncherCORMaxErrorDeg", 30.0);
+  //   private static final TunableNumber lockMetersPerSecondThreshold =
+  //       new TunableNumber("DriveCommands/Launching/LockMetersPerSecThreshold", 0.1);
+  //   private static final TunableNumber lockOmegaRadsPerSecThreshold =
+  //       new TunableNumber("DriveCommands/Launching/LockOmegaRadsPerSecThreshold", 0.15);
+
+  //   private static final TunableNumber driveLaunchMaxPolarVelocityRadPerSec =
+  //       new TunableNumber("DriveCommands/Launching/MaxPolarVelocityRadPerSec", 0.4);
+  //   private static final TunableNumber driveLauncherCORMinErrorDeg =
+  //       new TunableNumber("DriveCommands/Launching/DriveLauncherCORMinErrorDeg", 15.0);
+  //   private static final TunableNumber driveLauncherCORMaxErrorDeg =
+  //       new TunableNumber("DriveCommands/Launching/DriveLauncherCORMaxErrorDeg", 30.0);
 
   private DriveCommands() {}
 
@@ -96,13 +94,16 @@ public class DriveCommands {
       double driverX, double driverY, double driverOmega) {
     // Get linear velocity
     Translation2d linearVelocity =
-        getLinearVelocityFromJoysticks(driverX, driverY).times(DriveConstants.MAX_SPEED.magnitude());
+        getLinearVelocityFromJoysticks(driverX, driverY)
+            .times(DriveConstants.MAX_SPEED.magnitude());
 
     // Calculate angular velocity
     double omega = getOmegaFromJoysticks(driverOmega);
 
     return new ChassisSpeeds(
-        linearVelocity.getX(), linearVelocity.getY(), omega * DriveConstants.MAX_ANGULAR_VELOCITY.magnitude());
+        linearVelocity.getX(),
+        linearVelocity.getY(),
+        omega * DriveConstants.MAX_ANGULAR_VELOCITY.magnitude());
   }
 
   /**
@@ -162,35 +163,29 @@ public class DriveCommands {
                   omegaOutput,
                   RobotState.mInstance.getRotation());
           drive.runVelocity(speeds);
-          RobotState.mInstance
-              .setRobotSetpointVelocity(
-                  ChassisSpeeds.discretize(
-                      new ChassisSpeeds(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, 0.0),
-                      Constants.CYCLE_TIME.baseUnitMagnitude()));
+          RobotState.mInstance.setRobotSetpointVelocity(
+              ChassisSpeeds.discretize(
+                  new ChassisSpeeds(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond, 0.0),
+                  Constants.CYCLE_TIME.baseUnitMagnitude()));
         },
         drive);
   }
 
-public static Command autoAlignAngle(Drive drive, Supplier<Rotation2d> targetAngle) {
-  return Commands.run(
-      () -> {
-        Rotation2d currentRotation = RobotState.mInstance.getRotation();
-        Rotation2d angleErrorRad = targetAngle.get().minus(currentRotation);
-        double omegaOutput =
-            angleErrorRad.getRadians() * driveLaunchKp.getAsDouble()
-                - RobotState.mInstance.getFieldVelocity().omegaRadiansPerSecond * driveLaunchKd.getAsDouble();
-        ChassisSpeeds targetSpeeds =
-            new ChassisSpeeds(
-                0,
-                0,
-                omegaOutput);
+  public static Command autoAlignAngle(Drive drive, Supplier<Rotation2d> targetAngle) {
+    return Commands.run(
+        () -> {
+          Rotation2d currentRotation = RobotState.mInstance.getRotation();
+          Rotation2d angleErrorRad = targetAngle.get().minus(currentRotation);
+          double omegaOutput =
+              angleErrorRad.getRadians() * driveLaunchKp.getAsDouble()
+                  - RobotState.mInstance.getFieldVelocity().omegaRadiansPerSecond
+                      * driveLaunchKd.getAsDouble();
+          ChassisSpeeds targetSpeeds = new ChassisSpeeds(0, 0, omegaOutput);
 
-        drive.runVelocity(targetSpeeds);
-      },
-      drive);
-}
-
-
+          drive.runVelocity(targetSpeeds);
+        },
+        drive);
+  }
 
   /**
    * Measures the velocity feedforward constants for the drive motors.

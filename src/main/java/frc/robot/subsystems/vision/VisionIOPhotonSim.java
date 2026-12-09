@@ -13,8 +13,8 @@ import org.photonvision.simulation.SimCameraProperties;
 import org.photonvision.simulation.VisionSystemSim;
 
 /**
- * Simulates any camera (PhotonVision or Limelight) as a PhotonVision camera with the same optics and
- * mounting, then runs it through the real {@link VisionIOPhoton} estimation code.
+ * Simulates any camera (PhotonVision or Limelight) as a PhotonVision camera with the same optics
+ * and mounting, then runs it through the real {@link VisionIOPhoton} estimation code.
  */
 public class VisionIOPhotonSim extends VisionIOPhoton {
 

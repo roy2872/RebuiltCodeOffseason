@@ -19,15 +19,17 @@ import frc.robot.subsystems.intakedeploy.IntakeDeployConstants;
  */
 public final class RobotVisualization {
   /**
-   * Publishes live-editable offsets and pivots for every part (see RobotVisualizer#enableCalibration).
-   * Set to false once the calibrated numbers are copied into the constants.
+   * Publishes live-editable offsets and pivots for every part (see
+   * RobotVisualizer#enableCalibration). Set to false once the calibrated numbers are copied into
+   * the constants.
    */
   private static final boolean CALIBRATION = false;
 
   // Hood position at which the model is drawn in its CAD pose. Raising it turns the model down.
   private static final Angle HOOD_MODEL_ZERO =
       HoodConstants.HOOD_STARTING_ANGLE.plus(HoodConstants.VISUALIZATION_ZERO_OFFSET);
-  // A larger hood angle is a flatter shot, which turns the model the opposite way from the joint axis
+  // A larger hood angle is a flatter shot, which turns the model the opposite way from the joint
+  // axis
   private static final double HOOD_MODEL_SCALE = -1.0;
 
   private RobotVisualization() {}
@@ -42,19 +44,21 @@ public final class RobotVisualization {
     }
 
     // Component 0 (model_0.glb)
-    VisualizedJoint intake = VisualizedJoint.linear(
-            "Intake Deploy",
-            null,
-            IntakeDeployConstants.VISUALIZATION_BASE,
-            IntakeDeployConstants.VISUALIZATION_DIRECTION,
-            MotorSubsystemJoints.distance(
-                MotorSubsystemJoints.measured(IntakeDeploy.mInstance),
-                IntakeDeployConstants.INTAKE_STOWED_ANGLE,
-                IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION))
-        .withSetpoint(MotorSubsystemJoints.distance(
-            MotorSubsystemJoints.setpoint(IntakeDeploy.mInstance),
-            IntakeDeployConstants.INTAKE_STOWED_ANGLE,
-            IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION));
+    VisualizedJoint intake =
+        VisualizedJoint.linear(
+                "Intake Deploy",
+                null,
+                IntakeDeployConstants.VISUALIZATION_BASE,
+                IntakeDeployConstants.VISUALIZATION_DIRECTION,
+                MotorSubsystemJoints.distance(
+                    MotorSubsystemJoints.measured(IntakeDeploy.mInstance),
+                    IntakeDeployConstants.INTAKE_STOWED_ANGLE,
+                    IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION))
+            .withSetpoint(
+                MotorSubsystemJoints.distance(
+                    MotorSubsystemJoints.setpoint(IntakeDeploy.mInstance),
+                    IntakeDeployConstants.INTAKE_STOWED_ANGLE,
+                    IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION));
     if (drawSideView) {
       intake.withSideViewLine(
           IntakeDeployConstants.VISUALIZATION_BASE,
@@ -64,15 +68,21 @@ public final class RobotVisualization {
     visualizer.register(intake);
 
     // Component 1 (model_1.glb)
-    VisualizedJoint hood = VisualizedJoint.rotary(
-            "Hood",
-            null,
-            HoodConstants.VISUALIZATION_PIVOT,
-            HoodConstants.VISUALIZATION_AXIS,
-            MotorSubsystemJoints.angle(
-                MotorSubsystemJoints.measured(Hood.mInstance), HOOD_MODEL_ZERO, HOOD_MODEL_SCALE))
-        .withSetpoint(MotorSubsystemJoints.angle(
-            MotorSubsystemJoints.setpoint(Hood.mInstance), HOOD_MODEL_ZERO, HOOD_MODEL_SCALE));
+    VisualizedJoint hood =
+        VisualizedJoint.rotary(
+                "Hood",
+                null,
+                HoodConstants.VISUALIZATION_PIVOT,
+                HoodConstants.VISUALIZATION_AXIS,
+                MotorSubsystemJoints.angle(
+                    MotorSubsystemJoints.measured(Hood.mInstance),
+                    HOOD_MODEL_ZERO,
+                    HOOD_MODEL_SCALE))
+            .withSetpoint(
+                MotorSubsystemJoints.angle(
+                    MotorSubsystemJoints.setpoint(Hood.mInstance),
+                    HOOD_MODEL_ZERO,
+                    HOOD_MODEL_SCALE));
     if (drawSideView) {
       hood.withSideViewLine(HoodConstants.VISUALIZATION_TIP, new Color8Bit(255, 170, 0));
     }

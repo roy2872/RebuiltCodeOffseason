@@ -8,8 +8,8 @@ import java.util.List;
  * Everything the auto framework needs from a drivetrain. Implement this once per robot; the rest of
  * {@code frc.lib.auto} has no robot or game specific code.
  *
- * <p>Poses passed to and returned from the adapter are field poses for the current alliance (already
- * flipped), except where noted.
+ * <p>Poses passed to and returned from the adapter are field poses for the current alliance
+ * (already flipped), except where noted.
  */
 public interface DriveAdapter {
   /** Drives to {@code target}, avoiding field obstacles. Ends when it gets there. */
@@ -21,7 +21,9 @@ public interface DriveAdapter {
    */
   Command followPath(String pathName);
 
-  /** The poses along a pre-drawn path, blue alliance, for previews and estimates. Empty if missing. */
+  /**
+   * The poses along a pre-drawn path, blue alliance, for previews and estimates. Empty if missing.
+   */
   List<Pose2d> pathPoses(String pathName);
 
   /** Tells the robot where it is (start of auto). */

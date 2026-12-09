@@ -55,6 +55,7 @@ public class AllianceFlipping {
 
   public static Pose2d mirrorPoseRightLeft(Pose2d pose) {
     return new Pose2d(
-        new Translation2d(pose.getX(), FIELD_WIDTH.baseUnitMagnitude() - pose.getY()), pose.getRotation().unaryMinus());
+        new Translation2d(pose.getX(), FIELD_WIDTH.baseUnitMagnitude() - pose.getY()),
+        pose.getRotation().unaryMinus());
   }
 }

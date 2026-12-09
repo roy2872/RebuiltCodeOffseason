@@ -32,9 +32,10 @@ public class SwitchableController implements ControllerInterface {
     String defaultName = Constants.currentMode == Constants.Mode.SIM ? "Simulation" : "Xbox";
     defaultController = options.get(defaultName);
     chooser.addDefaultOption(defaultName, defaultController);
-    options.forEach((name, controller) -> {
-      if (controller != defaultController) chooser.addOption(name, controller);
-    });
+    options.forEach(
+        (name, controller) -> {
+          if (controller != defaultController) chooser.addOption(name, controller);
+        });
   }
 
   private ControllerInterface selected() {

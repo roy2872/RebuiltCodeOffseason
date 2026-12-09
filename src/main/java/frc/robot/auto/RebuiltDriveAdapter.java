@@ -69,8 +69,8 @@ public class RebuiltDriveAdapter implements DriveAdapter {
   }
 
   /**
-   * Drives straight from {@code from} to {@code to} at a constant heading, field coordinates. Used for
-   * sweeps through fuel with the intake leading.
+   * Drives straight from {@code from} to {@code to} at a constant heading, field coordinates. Used
+   * for sweeps through fuel with the intake leading.
    */
   public Command driveStraight(Pose2d from, Pose2d to, Rotation2d heading, double maxSpeed) {
     return Commands.defer(

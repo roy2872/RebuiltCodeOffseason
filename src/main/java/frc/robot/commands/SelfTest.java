@@ -47,13 +47,14 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
  * turn (SelfTest/VisionSecondsPerCamera each). They only run with SelfTest/Check Vision.
  *
  * <p>The fuel path step (SelfTest/Fuel Path, on by default) intakes one fuel and shoots it slowly.
- * Start with an empty hopper and set one fuel in front of the intake. Without a fuel sensor the robot
- * can't see the fuel, so on the real robot those steps report DONE and someone watches the fuel go
- * through; in simulation they check the fuel sim's count.
+ * Start with an empty hopper and set one fuel in front of the intake. Without a fuel sensor the
+ * robot can't see the fuel, so on the real robot those steps report DONE and someone watches the
+ * fuel go through; in simulation they check the fuel sim's count.
  */
 public class SelfTest {
   // A stalled, unplugged or disconnected roller reads about 0
-  private static final TunableNumber minRollerRps = new TunableNumber("SelfTest/MinRollerRps", 0.25);
+  private static final TunableNumber minRollerRps =
+      new TunableNumber("SelfTest/MinRollerRps", 0.25);
   private static final TunableNumber shooterToleranceRps =
       new TunableNumber("SelfTest/ShooterToleranceRps", 2.0);
   private static final TunableNumber moduleAngleToleranceDeg =
@@ -61,8 +62,10 @@ public class SelfTest {
 
   private static final TunableNumber visionSecondsPerCamera =
       new TunableNumber("SelfTest/VisionSecondsPerCamera", 5.0);
-  private static final TunableNumber fuelIntakeSeconds = new TunableNumber("SelfTest/FuelIntakeSeconds", 4.0);
-  private static final TunableNumber fuelShotSeconds = new TunableNumber("SelfTest/FuelShotSeconds", 3.0);
+  private static final TunableNumber fuelIntakeSeconds =
+      new TunableNumber("SelfTest/FuelIntakeSeconds", 4.0);
+  private static final TunableNumber fuelShotSeconds =
+      new TunableNumber("SelfTest/FuelShotSeconds", 3.0);
 
   private final Vision vision;
   private final Optional<IntSupplier> fuelHeld;
@@ -128,12 +131,17 @@ public class SelfTest {
         step(
             "Connections",
             Commands.none(),
-            () -> Drive.mInstance.isGyroConnected()
-                && Drive.mInstance.areModulesConnected()
-                && vision.allCamerasConnected(),
-            () -> "gyro " + Drive.mInstance.isGyroConnected()
-                + ", swerve modules " + Drive.mInstance.areModulesConnected()
-                + ", cameras " + vision.allCamerasConnected(),
+            () ->
+                Drive.mInstance.isGyroConnected()
+                    && Drive.mInstance.areModulesConnected()
+                    && vision.allCamerasConnected(),
+            () ->
+                "gyro "
+                    + Drive.mInstance.isGyroConnected()
+                    + ", swerve modules "
+                    + Drive.mInstance.areModulesConnected()
+                    + ", cameras "
+                    + vision.allCamerasConnected(),
             0.5));
 
     steps.add(
@@ -144,13 +152,18 @@ public class SelfTest {
             () -> "at " + degrees(Hood.mInstance.getPosition()),
             3.0));
     Angle hoodMid = HoodConstants.HOOD_MIN_ANGLE.plus(HoodConstants.HOOD_MAX_ANGLE).div(2.0);
-    for (Angle target : new Angle[] {hoodMid, HoodConstants.HOOD_MAX_ANGLE, HoodConstants.HOOD_MIN_ANGLE}) {
+    for (Angle target :
+        new Angle[] {hoodMid, HoodConstants.HOOD_MAX_ANGLE, HoodConstants.HOOD_MIN_ANGLE}) {
       steps.add(
           step(
               "Hood To " + degrees(target),
               Hood.mInstance.setpointCommand(Setpoint.withMotionMagicSetpoint(target)),
               () -> Hood.mInstance.nearPosition(target),
-              () -> "reached " + degrees(Hood.mInstance.getPosition()) + ", wanted " + degrees(target),
+              () ->
+                  "reached "
+                      + degrees(Hood.mInstance.getPosition())
+                      + ", wanted "
+                      + degrees(target),
               2.0));
     }
 
@@ -190,9 +203,14 @@ public class SelfTest {
             Shooter.mInstance.runEnd(
                 () -> Shooter.mInstance.applySetpoint(Shooter.TESTSHOT),
                 () -> Shooter.mInstance.applySetpoint(Shooter.IDLE)),
-            () -> Shooter.mInstance.nearVelocity(
-                ShooterConstants.kTestShot, RotationsPerSecond.of(shooterToleranceRps.getAsDouble())),
-            () -> "at " + String.format("%.1f rps", Shooter.mInstance.getVelocity().in(RotationsPerSecond)),
+            () ->
+                Shooter.mInstance.nearVelocity(
+                    ShooterConstants.kTestShot,
+                    RotationsPerSecond.of(shooterToleranceRps.getAsDouble())),
+            () ->
+                "at "
+                    + String.format(
+                        "%.1f rps", Shooter.mInstance.getVelocity().in(RotationsPerSecond)),
             3.0));
 
     for (double degrees : new double[] {0, 90, 180, 270}) {
@@ -204,7 +222,8 @@ public class SelfTest {
                   "Swerve Steer " + (int) degrees,
                   Drive.mInstance.run(() -> Drive.mInstance.runModuleTest(angle, 0.0)),
                   () -> Drive.mInstance.modulesAlong(angle, moduleAngleToleranceDeg.getAsDouble()),
-                  () -> "a module is more than " + moduleAngleToleranceDeg.getAsDouble() + " deg off",
+                  () ->
+                      "a module is more than " + moduleAngleToleranceDeg.getAsDouble() + " deg off",
                   1.5),
               "Swerve Steer " + (int) degrees));
     }
@@ -214,7 +233,8 @@ public class SelfTest {
             step(
                 "Swerve Drive",
                 Drive.mInstance.runEnd(
-                    () -> Drive.mInstance.runModuleTest(Rotation2d.kZero, 0.5), Drive.mInstance::stop),
+                    () -> Drive.mInstance.runModuleTest(Rotation2d.kZero, 0.5),
+                    Drive.mInstance::stop),
                 () -> Drive.mInstance.slowestModuleSpeed() > 0.3,
                 () -> String.format("slowest wheel %.2f m/s", Drive.mInstance.slowestModuleSpeed()),
                 2.0),
@@ -250,8 +270,8 @@ public class SelfTest {
   }
 
   /**
-   * Intakes one fuel, then shoots it slowly (slow shooter speed, slow feed). Counted with the fuel sim
-   * when there is one; otherwise timed, for someone to watch.
+   * Intakes one fuel, then shoots it slowly (slow shooter speed, slow feed). Counted with the fuel
+   * sim when there is one; otherwise timed, for someone to watch.
    */
   private Command fuelPathSteps() {
     int[] heldAtStart = new int[1];
@@ -272,15 +292,20 @@ public class SelfTest {
                 () -> fuelHeld.get().getAsInt() > heldAtStart[0],
                 () -> "no fuel came in",
                 fuelIntakeSeconds.getAsDouble())
-            : watchedStep("Fuel Intake One", intake, fuelIntakeSeconds.getAsDouble(), "one fuel went in");
+            : watchedStep(
+                "Fuel Intake One", intake, fuelIntakeSeconds.getAsDouble(), "one fuel went in");
 
     Command spinUp =
         step(
             "Fuel Slow Spin Up",
             Commands.none(),
-            () -> Shooter.mInstance.nearVelocity(
-                ShooterConstants.kSlow, RotationsPerSecond.of(shooterToleranceRps.getAsDouble())),
-            () -> String.format("at %.1f rps", Shooter.mInstance.getVelocity().in(RotationsPerSecond)),
+            () ->
+                Shooter.mInstance.nearVelocity(
+                    ShooterConstants.kSlow,
+                    RotationsPerSecond.of(shooterToleranceRps.getAsDouble())),
+            () ->
+                String.format(
+                    "at %.1f rps", Shooter.mInstance.getVelocity().in(RotationsPerSecond)),
             3.0);
     Command slowFeed =
         Feeder.mInstance.runEnd(
@@ -294,7 +319,11 @@ public class SelfTest {
                 () -> fuelHeld.get().getAsInt() < heldAtStart[0],
                 () -> "the fuel never left",
                 fuelShotSeconds.getAsDouble())
-            : watchedStep("Fuel Slow Shot", slowFeed, fuelShotSeconds.getAsDouble(), "the fuel left the shooter");
+            : watchedStep(
+                "Fuel Slow Shot",
+                slowFeed,
+                fuelShotSeconds.getAsDouble(),
+                "the fuel left the shooter");
 
     // The shooter holds the slow speed, hood flat, while the fuel is fed through
     Command shot =
@@ -311,10 +340,14 @@ public class SelfTest {
                 () -> {
                   fuelPlaced.set(false);
                   waitingForFuel = true;
-                  results.put(waitName, "WAITING (set one fuel at the intake, then press SelfTest/Fuel Placed)");
+                  results.put(
+                      waitName,
+                      "WAITING (set one fuel at the intake, then press SelfTest/Fuel Placed)");
                   Logger.recordOutput("SelfTest/" + waitName, results.get(waitName));
                 })
-            .andThen(Commands.waitUntil(fuelPlaced::get).withTimeout(fuelPlaceTimeoutSeconds.getAsDouble()))
+            .andThen(
+                Commands.waitUntil(fuelPlaced::get)
+                    .withTimeout(fuelPlaceTimeoutSeconds.getAsDouble()))
             .finallyDo(() -> waitingForFuel = false);
 
     Command runPath =
@@ -333,14 +366,19 @@ public class SelfTest {
         .andThen(
             Commands.either(
                 runPath,
-                Commands.runOnce(() -> results.put(waitName, "SKIPPED (no one pressed SelfTest/Fuel Placed)")),
+                Commands.runOnce(
+                    () -> results.put(waitName, "SKIPPED (no one pressed SelfTest/Fuel Placed)")),
                 fuelPlaced::get))
         .withName("Self Test: Fuel Path");
   }
 
   /** Runs {@code action} until {@code passed} or the timeout, then records the result. */
   private Command step(
-      String name, Command action, BooleanSupplier passed, Supplier<String> detail, double timeoutSec) {
+      String name,
+      Command action,
+      BooleanSupplier passed,
+      Supplier<String> detail,
+      double timeoutSec) {
     Alert[] stepAlerts = alertsFor(name);
     return Commands.deadline(Commands.waitUntil(passed).withTimeout(timeoutSec), action)
         .andThen(
@@ -368,8 +406,7 @@ public class SelfTest {
 
   private Alert[] alertsFor(String name) {
     return alerts.computeIfAbsent(
-        name,
-        n -> new Alert[] {new Alert("", AlertType.kInfo), new Alert("", AlertType.kError)});
+        name, n -> new Alert[] {new Alert("", AlertType.kInfo), new Alert("", AlertType.kError)});
   }
 
   private void record(String name, String result, boolean ok, Alert[] stepAlerts) {
@@ -381,7 +418,9 @@ public class SelfTest {
     Logger.recordOutput("SelfTest/" + name, result);
   }
 
-  /** A roller passes when it turns at least SelfTest/MinRollerRps (stalled, unplugged, broken belt). */
+  /**
+   * A roller passes when it turns at least SelfTest/MinRollerRps (stalled, unplugged, broken belt).
+   */
   private Command roller(String name, Command run, Supplier<Double> rps) {
     return step(
         name,
@@ -393,9 +432,7 @@ public class SelfTest {
 
   private Command gated(LoggedNetworkBoolean enabled, Command step, String name) {
     return Commands.either(
-        step,
-        Commands.runOnce(() -> results.put(name, "SKIPPED")),
-        enabled::get);
+        step, Commands.runOnce(() -> results.put(name, "SKIPPED")), enabled::get);
   }
 
   private void clearResults() {
@@ -409,7 +446,9 @@ public class SelfTest {
   private void publishSummary() {
     boolean passed = results.values().stream().noneMatch(r -> r.startsWith("FAILED"));
     String[] lines =
-        results.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue()).toArray(String[]::new);
+        results.entrySet().stream()
+            .map(e -> e.getKey() + ": " + e.getValue())
+            .toArray(String[]::new);
     SmartDashboard.putBoolean("SelfTest/Passed", passed && !results.isEmpty());
     SmartDashboard.putStringArray("SelfTest/Results", lines);
     Logger.recordOutput("SelfTest/Passed", passed && !results.isEmpty());
