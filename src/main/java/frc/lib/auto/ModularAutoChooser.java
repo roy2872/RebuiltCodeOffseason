@@ -15,8 +15,8 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 
 /**
- * Builds the auto routine from dashboard dropdowns: a start position, then Part 1..N, each one of the
- * registered actions. "None" ends the routine. A Preset dropdown can pick a whole hand-written
+ * Builds the auto routine from dashboard dropdowns: a start position, then Part 1..N, each one of
+ * the registered actions. "None" ends the routine. A Preset dropdown can pick a whole hand-written
  * routine instead.
  *
  * <p>The routine is rebuilt only while disabled and only when a selection or the alliance changes,

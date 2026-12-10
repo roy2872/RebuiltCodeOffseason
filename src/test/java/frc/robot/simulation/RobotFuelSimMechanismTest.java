@@ -59,14 +59,19 @@ class RobotFuelSimMechanismTest {
     IntakeRollers.mInstance.applySetpoint(IntakeRollers.IDLE);
     speeds = new ChassisSpeeds();
     int intaked = sim.getFuelHeld() - preloaded;
-    assertTrue(intaked >= 20, "only picked up " + intaked + " fuel driving through the neutral zone");
+    assertTrue(
+        intaked >= 20, "only picked up " + intaked + " fuel driving through the neutral zone");
 
     // Spin up for the shooting table's 2.3 m shot, then feed
     Translation2d hub = FuelSim.Hub.BLUE_HUB.getCenter();
-    pose = new Pose2d(
-        hub.getX() - 2.3 + ShooterConstants.LAUNCH_POSITION_ON_ROBOT.getX(), hub.getY(), Rotation2d.k180deg);
+    pose =
+        new Pose2d(
+            hub.getX() - 2.3 + ShooterConstants.LAUNCH_POSITION_ON_ROBOT.getX(),
+            hub.getY(),
+            Rotation2d.k180deg);
     double flywheelRps = 13.0 / (Math.PI * ShooterConstants.FLYWHEEL_DIAMETER.in(Meters));
-    Shooter.mInstance.applySetpoint(Setpoint.withVelocitySetpoint(RotationsPerSecond.of(flywheelRps)));
+    Shooter.mInstance.applySetpoint(
+        Setpoint.withVelocitySetpoint(RotationsPerSecond.of(flywheelRps)));
     Hood.mInstance.applySetpoint(Setpoint.withMotionMagicSetpoint(Degrees.of(90.0 - 77.5)));
     run(sim, 1.5);
     int held = sim.getFuelHeld();

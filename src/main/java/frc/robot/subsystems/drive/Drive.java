@@ -1,5 +1,17 @@
 package frc.robot.subsystems.drive;
 
+import static edu.wpi.first.units.Units.MetersPerSecond;
+
+import com.pathplanner.lib.auto.AutoBuilder;
+import com.pathplanner.lib.config.ModuleConfig;
+import com.pathplanner.lib.config.PIDConstants;
+import com.pathplanner.lib.config.RobotConfig;
+import com.pathplanner.lib.controllers.PPHolonomicDriveController;
+import com.pathplanner.lib.pathfinding.Pathfinding;
+import com.pathplanner.lib.util.DriveFeedforwards;
+import com.pathplanner.lib.util.PathPlannerLogging;
+import com.pathplanner.lib.util.swerve.SwerveSetpoint;
+import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Twist2d;
@@ -11,8 +23,14 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.RobotController;
+import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 // import frc.lib.accelLimitsLib;
+import frc.lib.util.AllianceFlipping;
+import frc.lib.util.LocalADStarAK;
 import frc.lib.util.power.PowerConfig;
 import frc.lib.util.power.PowerConsumer;
 import frc.lib.util.power.PowerManager;
@@ -20,38 +38,17 @@ import frc.lib.util.power.PowerPriority;
 import frc.robot.Constants;
 import frc.robot.Constants.Mode;
 import frc.robot.RobotState;
-import frc.robot.auto.BumpCrossing;
 import frc.robot.RobotState.OdometryObservation;
+import frc.robot.auto.BumpCrossing;
 import frc.robot.generated.TunerConstants;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.Timer;
-
-import static edu.wpi.first.units.Units.MetersPerSecond;
-
 import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-
 import org.ironmaple.simulation.SimulatedArena;
-import org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt;
 import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
+import org.ironmaple.simulation.seasonspecific.rebuilt2026.Arena2026Rebuilt;
 import org.littletonrobotics.junction.AutoLogOutput;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import org.littletonrobotics.junction.Logger;
-
-import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.config.ModuleConfig;
-import com.pathplanner.lib.config.PIDConstants;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController;
-import com.pathplanner.lib.pathfinding.Pathfinding;
-import com.pathplanner.lib.util.PathPlannerLogging;
-import frc.lib.util.AllianceFlipping;
-import frc.lib.util.LocalADStarAK;
-import com.pathplanner.lib.config.RobotConfig;
-import com.pathplanner.lib.util.DriveFeedforwards;
-import com.pathplanner.lib.util.swerve.SwerveSetpoint;
-import com.pathplanner.lib.util.swerve.SwerveSetpointGenerator;
 
 public class Drive extends SubsystemBase implements PowerConsumer {
 
@@ -60,8 +57,8 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   private final GyroIO gyroIO;
   private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
   private final Module[] modules = new Module[4]; // FL, FR, BL, BR
-  private final Alert gyroDisconnectedAlert = new Alert("Disconnected gyro, using backup gyro as fallback.",
-      AlertType.kError);
+  private final Alert gyroDisconnectedAlert =
+      new Alert("Disconnected gyro, using backup gyro as fallback.", AlertType.kError);
   private final SwerveSetpointGenerator setpointGenerator;
   private static final String DEFENSE_MODE_KEY = "Defense Mode";
   private static final RobotConfig PP_CONFIG =
@@ -77,7 +74,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
               1),
           DriveConstants.moduleTranslations);
   private SwerveSetpoint previousSetpoint;
-    // private static final TunableNumber coastWaitTime =
+  // private static final TunableNumber coastWaitTime =
   // new TunableNumber("Drive/CoastWaitTimeSeconds", 0.5);
   // private static final TunableN\[]umber coastMetersPerSecondThreshold =
   // new TunableNumber("Drive/CoastMetersPerSecThreshold", .05);
@@ -85,7 +82,8 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   private final Timer lastMovementTimer = new Timer();
   private boolean lastEnabled = false;
 
-  private SwerveDriveKinematics kinematics = new SwerveDriveKinematics(DriveConstants.moduleTranslations);
+  private SwerveDriveKinematics kinematics =
+      new SwerveDriveKinematics(DriveConstants.moduleTranslations);
 
   public enum CoastRequest {
     AUTOMATIC,
@@ -96,7 +94,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   @AutoLogOutput(key = "Drive/CoastRequest")
   private CoastRequest coastRequest = CoastRequest.AUTOMATIC;
 
-    private Rotation2d rawGyroRotation = new Rotation2d();
+  private Rotation2d rawGyroRotation = new Rotation2d();
   private SwerveModulePosition[] lastModulePositions = // For delta tracking
       new SwerveModulePosition[] {
         new SwerveModulePosition(),
@@ -105,6 +103,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
         new SwerveModulePosition()
       };
   public static final Drive mInstance = new Drive();
+
   private Drive() {
     switch (Constants.currentMode) {
       case REAL -> {
@@ -115,31 +114,30 @@ public class Drive extends SubsystemBase implements PowerConsumer {
         modules[3] = new Module(new ModuleIOTalonFX(TunerConstants.BackRight), 3);
       }
       case SIM -> {
-        // Only the hubs are solid: the robot drives over the bumps (maple-sim can't model the slope)
+        // Only the hubs are solid: the robot drives over the bumps (maple-sim can't model the
+        // slope)
         SimulatedArena.overrideInstance(new Arena2026Rebuilt(false));
-        driveSimulation = new SwerveDriveSimulation(
-            DriveConstants.mapleSimConfig, new Pose2d(3, 3, new Rotation2d()));
+        driveSimulation =
+            new SwerveDriveSimulation(
+                DriveConstants.mapleSimConfig, new Pose2d(3, 3, new Rotation2d()));
         SimulatedArena.getInstance().addDriveTrainSimulation(driveSimulation);
         this.gyroIO =
             new GyroIOSim(
                 driveSimulation.getGyroSimulation(),
-                () -> BumpCrossing.simulatedTiltDegrees(driveSimulation.getSimulatedDriveTrainPose()));
+                () ->
+                    BumpCrossing.simulatedTiltDegrees(
+                        driveSimulation.getSimulatedDriveTrainPose()));
         modules[0] = new Module(new ModuleIOSim(driveSimulation.getModules()[0]), 0);
         modules[1] = new Module(new ModuleIOSim(driveSimulation.getModules()[1]), 1);
         modules[2] = new Module(new ModuleIOSim(driveSimulation.getModules()[2]), 2);
         modules[3] = new Module(new ModuleIOSim(driveSimulation.getModules()[3]), 3);
       }
       default -> {
-        this.gyroIO = new GyroIO() {
-        };
-        modules[0] = new Module(new ModuleIO() {
-        }, 0);
-        modules[1] = new Module(new ModuleIO() {
-        }, 1);
-        modules[2] = new Module(new ModuleIO() {
-        }, 2);
-        modules[3] = new Module(new ModuleIO() {
-        }, 3);
+        this.gyroIO = new GyroIO() {};
+        modules[0] = new Module(new ModuleIO() {}, 0);
+        modules[1] = new Module(new ModuleIO() {}, 1);
+        modules[2] = new Module(new ModuleIO() {}, 2);
+        modules[3] = new Module(new ModuleIO() {}, 3);
       }
     }
 
@@ -152,11 +150,11 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     PowerManager.mInstance.register(
         this,
         new PowerConfig(
-            getPowerName(),
-            PowerPriority.LOW,
-            DriveConstants.DRIVE_POWER_MIN_AMPS,
-            modules.length * DriveConstants.DRIVE_SUPPLY_CURRENT_LIMIT,
-            modules.length * DriveConstants.DRIVE_AUTO_SUPPLY_CURRENT_LIMIT)
+                getPowerName(),
+                PowerPriority.LOW,
+                DriveConstants.DRIVE_POWER_MIN_AMPS,
+                modules.length * DriveConstants.DRIVE_SUPPLY_CURRENT_LIMIT,
+                modules.length * DriveConstants.DRIVE_AUTO_SUPPLY_CURRENT_LIMIT)
             // Defense mode: drive goes back to full current and is protected before the shooter
             .withOverride(
                 this::isDefenseMode,
@@ -167,12 +165,10 @@ public class Drive extends SubsystemBase implements PowerConsumer {
         new SwerveSetpointGenerator(
             PP_CONFIG, // The robot configuration. This is the same config used for generating
             // trajectories and running path following commands.
-            Units.rotationsToRadians(
-                5.0) 
-            );
-                previousSetpoint =
-    new SwerveSetpoint(
-      getChassisSpeeds(), getModuleStates(), DriveFeedforwards.zeros(PP_CONFIG.numModules));
+            Units.rotationsToRadians(5.0));
+    previousSetpoint =
+        new SwerveSetpoint(
+            getChassisSpeeds(), getModuleStates(), DriveFeedforwards.zeros(PP_CONFIG.numModules));
     configurePathPlanner();
   }
 
@@ -311,15 +307,17 @@ public class Drive extends SubsystemBase implements PowerConsumer {
    */
   public void runVelocity(ChassisSpeeds speeds) {
     // Calculate module setpoints
-    ChassisSpeeds discreteSpeeds = ChassisSpeeds.discretize(speeds, Constants.CYCLE_TIME.baseUnitMagnitude());
+    ChassisSpeeds discreteSpeeds =
+        ChassisSpeeds.discretize(speeds, Constants.CYCLE_TIME.baseUnitMagnitude());
     // SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
-        previousSetpoint =
+    previousSetpoint =
         setpointGenerator.generateSetpoint(
             previousSetpoint, // The previous setpoint
             speeds, // The desired target speeds, not discretized: the generator discretizes itself
-            Constants.CYCLE_TIME.in(edu.wpi.first.units.Units.Seconds) // The loop time of the robot code
+            Constants.CYCLE_TIME.in(
+                edu.wpi.first.units.Units.Seconds) // The loop time of the robot code
             );
-    SwerveModuleState[] setpointStates = previousSetpoint.moduleStates(); 
+    SwerveModuleState[] setpointStates = previousSetpoint.moduleStates();
     SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, DriveConstants.MAX_SPEED);
 
     // Log unoptimized setpoints and setpoint speeds
@@ -348,9 +346,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
 
   /** How far the robot is tilted from flat in any direction, 0 without a gyro. */
   public double getTiltDegrees() {
-    return gyroInputs.connected
-        ? Math.hypot(gyroInputs.pitchDegrees, gyroInputs.rollDegrees)
-        : 0.0;
+    return gyroInputs.connected ? Math.hypot(gyroInputs.pitchDegrees, gyroInputs.rollDegrees) : 0.0;
   }
 
   public boolean isGyroConnected() {
@@ -365,7 +361,9 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     return true;
   }
 
-  /** Self test: every module to the same angle and wheel speed, no kinematics or setpoint limits. */
+  /**
+   * Self test: every module to the same angle and wheel speed, no kinematics or setpoint limits.
+   */
   public void runModuleTest(Rotation2d angle, double speedMetersPerSec) {
     for (var module : modules) {
       module.runSetpoint(new SwerveModuleState(speedMetersPerSec, angle));
@@ -378,7 +376,8 @@ public class Drive extends SubsystemBase implements PowerConsumer {
    */
   public boolean modulesAlong(Rotation2d angle, double toleranceDegrees) {
     for (var module : modules) {
-      double error = Math.abs(Math.IEEEremainder(module.getAngle().minus(angle).getDegrees(), 180.0));
+      double error =
+          Math.abs(Math.IEEEremainder(module.getAngle().minus(angle).getDegrees(), 180.0));
       if (error > toleranceDegrees) return false;
     }
     return true;
@@ -399,10 +398,8 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   }
 
   /**
-   * Stops the drive and turns the modules to an X arrangement to resist movement.
-   * The modules will
-   * return to their normal orientations the next time a nonzero velocity is
-   * requested.
+   * Stops the drive and turns the modules to an X arrangement to resist movement. The modules will
+   * return to their normal orientations the next time a nonzero velocity is requested.
    */
   public void stopWithX() {
     Rotation2d[] headings = new Rotation2d[4];
@@ -413,9 +410,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     stop();
   }
 
-  /**
-   * Stops the drive and turns the modules to an O arrangement to resist movement.
-   */
+  /** Stops the drive and turns the modules to an O arrangement to resist movement. */
   public void stopWithO() {
     Rotation2d[] headings = new Rotation2d[4];
     for (int i = 0; i < 4; i++) {
@@ -425,10 +420,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     stop();
   }
 
-  /**
-   * Returns the module states (turn angles and drive velocities) for all of the
-   * modules.
-   */
+  /** Returns the module states (turn angles and drive velocities) for all of the modules. */
   @AutoLogOutput(key = "SwerveStates/Measured")
   private SwerveModuleState[] getModuleStates() {
     SwerveModuleState[] states = new SwerveModuleState[4];
@@ -438,10 +430,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     return states;
   }
 
-  /**
-   * Returns the module positions (turn angles and drive positions) for all of the
-   * modules.
-   */
+  /** Returns the module positions (turn angles and drive positions) for all of the modules. */
   private SwerveModulePosition[] getModulePositions() {
     SwerveModulePosition[] states = new SwerveModulePosition[4];
     for (int i = 0; i < 4; i++) {
@@ -465,10 +454,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     return values;
   }
 
-  /**
-   * Returns the average velocity of the modules in rotations/sec (Phoenix native
-   * units).
-   */
+  /** Returns the average velocity of the modules in rotations/sec (Phoenix native units). */
   public double getFFCharacterizationVelocity() {
     double output = 0.0;
     for (int i = 0; i < 4; i++) {
@@ -477,7 +463,10 @@ public class Drive extends SubsystemBase implements PowerConsumer {
     return output;
   }
 
-  /** Dashboard switch for playing defense: full drive current, and the drive keeps it over the shooter. */
+  /**
+   * Dashboard switch for playing defense: full drive current, and the drive keeps it over the
+   * shooter.
+   */
   public boolean isDefenseMode() {
     return SmartDashboard.getBoolean(DEFENSE_MODE_KEY, false);
   }

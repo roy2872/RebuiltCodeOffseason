@@ -18,7 +18,9 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Shots straight from the shooting table must score in the fuel sim, or the two models disagree. */
+/**
+ * Shots straight from the shooting table must score in the fuel sim, or the two models disagree.
+ */
 class RobotFuelSimTest {
   // Closer than this, the robot would be inside the hub
   private static final double MIN_DISTANCE = 1.3;
@@ -51,15 +53,22 @@ class RobotFuelSimTest {
     }
 
     assertTrue(shots > 50, "too few table rows were tested");
-    assertEquals(List.of(), misses, "table shots that missed (distance,radialVelocity,speed,angle,...)");
+    assertEquals(
+        List.of(), misses, "table shots that missed (distance,radialVelocity,speed,angle,...)");
   }
 
-  /** Shoots at the blue hub from the given distance, with the robot moving toward it at radialVelocity. */
-  private static boolean scores(double distance, double radialVelocity, double wheelSpeed, double launchAngle) {
+  /**
+   * Shoots at the blue hub from the given distance, with the robot moving toward it at
+   * radialVelocity.
+   */
+  private static boolean scores(
+      double distance, double radialVelocity, double wheelSpeed, double launchAngle) {
     Translation2d hub = FuelSim.Hub.BLUE_HUB.getCenter();
-    // Facing away from the hub, so the -x shooter points at it. The shooter sits behind the robot center.
+    // Facing away from the hub, so the -x shooter points at it. The shooter sits behind the robot
+    // center.
     double shooterOffset = -ShooterConstants.LAUNCH_POSITION_ON_ROBOT.getX();
-    Pose2d robot = new Pose2d(hub.getX() - distance - shooterOffset, hub.getY(), Rotation2d.k180deg);
+    Pose2d robot =
+        new Pose2d(hub.getX() - distance - shooterOffset, hub.getY(), Rotation2d.k180deg);
     ChassisSpeeds fieldSpeeds = new ChassisSpeeds(radialVelocity, 0.0, 0.0);
 
     FuelSim fuelSim = new FuelSim("Test/Fuel");

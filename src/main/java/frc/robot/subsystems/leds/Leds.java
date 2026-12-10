@@ -20,8 +20,9 @@ public class Leds extends SubsystemBase {
     PINK(LEDPattern.solid(Color.kPink)),
     FINISH_SCORE( // blink purple
         LEDPattern.solid(Color.kPurple)
-            .blink(Time.ofBaseUnits(.2, BaseUnits.TimeUnit.getBaseUnit()), 
-              Time.ofBaseUnits(.1, BaseUnits.TimeUnit.getBaseUnit()))),
+            .blink(
+                Time.ofBaseUnits(.2, BaseUnits.TimeUnit.getBaseUnit()),
+                Time.ofBaseUnits(.1, BaseUnits.TimeUnit.getBaseUnit()))),
     BLUE(LEDPattern.solid(Color.kBlue));
 
     LEDPattern value;

@@ -14,9 +14,9 @@ import java.util.Set;
 import org.littletonrobotics.junction.Logger;
 
 /**
- * Picks a crop window and AprilTag detector downscale for any vision camera every robot loop.
- * What the camera can actually do (dynamic crop, which downscale levels, how often it may switch)
- * comes from {@link Capabilities}, declared by each vendor IO.
+ * Picks a crop window and AprilTag detector downscale for any vision camera every robot loop. What
+ * the camera can actually do (dynamic crop, which downscale levels, how often it may switch) comes
+ * from {@link Capabilities}, declared by each vendor IO.
  *
  * <p>Crop: every tag seen recently is kept as a 3D point in the camera frame (from its bearing and
  * distance). The point is moved forward in time with the robot's measured motion (gyro yaw rate,
@@ -26,13 +26,12 @@ import org.littletonrobotics.junction.Logger;
  * tags so multi-tag solves are kept.
  *
  * <p>Defense: wheel speeds lie when the robot is pushed. If the gyro and wheels disagree, or a tag
- * shows up far from where it was predicted, the controller goes full frame for a while so the
- * robot can re-localize from every tag in view, and widens its margins until predictions are good
- * again.
+ * shows up far from where it was predicted, the controller goes full frame for a while so the robot
+ * can re-localize from every tag in view, and widens its margins until predictions are good again.
  *
  * <p>Downscale (Limelight detector downscale, PhotonVision decimate): chosen so the smallest
- * tracked tag still covers enough pixels after downscaling. Corners are refined at full
- * resolution, so it costs detection range, not 3D accuracy.
+ * tracked tag still covers enough pixels after downscaling. Corners are refined at full resolution,
+ * so it costs detection range, not 3D accuracy.
  *
  * <p>Image coordinates are normalized to [-1, 1] with +x right and +y up. Pure logic (no
  * NetworkTables) so it can be unit tested and reused on other robots.
@@ -122,8 +121,8 @@ public class VisionRoiController {
   public record Frame(double captureTimestamp, List<TagSample> tags) {}
 
   /**
-   * Robot-relative motion. Yaw rate from the gyro is trusted for prediction; the wheel yaw rate
-   * is only used to detect slip.
+   * Robot-relative motion. Yaw rate from the gyro is trusted for prediction; the wheel yaw rate is
+   * only used to detect slip.
    */
   public record RobotMotion(
       double vxMetersPerSec,
@@ -306,8 +305,8 @@ public class VisionRoiController {
 
   /**
    * Compares where a tag was seen with where it was predicted from its previous detection. A miss
-   * larger than the motion margin means robot motion isn't what the sensors say: widen margins,
-   * and if it's far off, treat the robot as disturbed. Returns whether margins were raised.
+   * larger than the motion margin means robot motion isn't what the sensors say: widen margins, and
+   * if it's far off, treat the robot as disturbed. Returns whether margins were raised.
    */
   private boolean checkInnovation(
       Track track, Translation3d measured, RobotMotion motion, double dt, double now) {
@@ -327,8 +326,7 @@ public class VisionRoiController {
       disturb(now);
     }
     if (ratio > 1.0) {
-      adaptiveScale =
-          Math.min(tuning.maxAdaptiveScale(), Math.max(adaptiveScale, ratio * 1.25));
+      adaptiveScale = Math.min(tuning.maxAdaptiveScale(), Math.max(adaptiveScale, ratio * 1.25));
       return true;
     }
     return false;
@@ -484,9 +482,7 @@ public class VisionRoiController {
   /** Pinhole projection to normalized image coordinates, or null if behind the camera. */
   private double[] project(Translation3d p) {
     if (p.getX() < MIN_DEPTH_METERS) return null;
-    return new double[] {
-      (-p.getY() / p.getX()) / tanHalfH, (p.getZ() / p.getX()) / tanHalfV
-    };
+    return new double[] {(-p.getY() / p.getX()) / tanHalfH, (p.getZ() / p.getX()) / tanHalfV};
   }
 
   private Translation3d measurementToCameraPoint(TagSample sample, double distance) {
@@ -499,8 +495,7 @@ public class VisionRoiController {
   /** Apparent tag edge length in full-resolution pixels. */
   private double measuredSizePixels(TagSample sample, double distance) {
     if (sample.areaPercent() > 0.0) {
-      return Math.sqrt(
-          sample.areaPercent() / 100.0 * model.widthPixels() * model.heightPixels());
+      return Math.sqrt(sample.areaPercent() / 100.0 * model.widthPixels() * model.heightPixels());
     }
     return tuning.tagSizeMeters() / distance / tanHalfH * model.widthPixels() / 2.0;
   }

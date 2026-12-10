@@ -23,9 +23,9 @@ import java.util.function.Supplier;
 /**
  * The REBUILT auto actions, start positions and preset routines, for {@link ModularAutoChooser}.
  *
- * <p>Poses are blue alliance (flipped for red). Blue drives toward +x; the shooter is on the robot's
- * back (-x) and the intake on its front (+x), so heading 180 deg faces the shooter at the hub.
- * TODO: check every pose on the real field.
+ * <p>Poses are blue alliance (flipped for red). Blue drives toward +x; the shooter is on the
+ * robot's back (-x) and the intake on its front (+x), so heading 180 deg faces the shooter at the
+ * hub. TODO: check every pose on the real field.
  */
 public final class RebuiltAutos {
   private RebuiltAutos() {}
@@ -38,8 +38,10 @@ public final class RebuiltAutos {
       List.of(
           new AutoStartPosition("Center", new Pose2d(START_X, 4.035, Rotation2d.k180deg)),
           // In line with each bump, for a quick crossing to the neutral zone
-          new AutoStartPosition("Left Bump", new Pose2d(START_X, BumpCrossing.BUMP_Y[1], Rotation2d.k180deg)),
-          new AutoStartPosition("Right Bump", new Pose2d(START_X, BumpCrossing.BUMP_Y[0], Rotation2d.k180deg)));
+          new AutoStartPosition(
+              "Left Bump", new Pose2d(START_X, BumpCrossing.BUMP_Y[1], Rotation2d.k180deg)),
+          new AutoStartPosition(
+              "Right Bump", new Pose2d(START_X, BumpCrossing.BUMP_Y[0], Rotation2d.k180deg)));
 
   // Scoring spots in the alliance zone, about 2 m from the hub
   private static final Pose2d SCORE_CENTER = new Pose2d(2.6, 4.035, Rotation2d.k180deg);
@@ -109,7 +111,10 @@ public final class RebuiltAutos {
         () ->
             AutoRoutineBuilder.build(
                     START_POSITIONS.get(0),
-                    List.of(AutoAction.named("Shoot Here").atTarget(() -> shoot(true), SHOOT_SECONDS).build()),
+                    List.of(
+                        AutoAction.named("Shoot Here")
+                            .atTarget(() -> shoot(true), SHOOT_SECONDS)
+                            .build()),
                     drive,
                     AllianceFlipping::apply,
                     RebuiltAutos::ending)
@@ -131,7 +136,8 @@ public final class RebuiltAutos {
   }
 
   /** Crosses into the neutral zone if needed, then drives through a column of fuel intaking. */
-  private static AutoAction sweep(RebuiltDriveAdapter drive, String name, double fromY, double toY) {
+  private static AutoAction sweep(
+      RebuiltDriveAdapter drive, String name, double fromY, double toY) {
     // Heading so the intake (+x) leads the motion
     Rotation2d heading = toY > fromY ? Rotation2d.kCCW_90deg : Rotation2d.kCW_90deg;
     Pose2d start = new Pose2d(SWEEP_X, fromY, heading);

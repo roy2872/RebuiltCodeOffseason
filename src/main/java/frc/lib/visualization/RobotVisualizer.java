@@ -23,18 +23,19 @@ import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
  *
  * <ul>
  *   <li>{@code Components/Measured} - Pose3d[] of every registered joint, robot-relative, in
- *       registration order. Drag it onto the robot in the 3D Field tab as "Component" to animate
- *       a custom robot model (index i is drawn with {@code model_i.glb}).
+ *       registration order. Drag it onto the robot in the 3D Field tab as "Component" to animate a
+ *       custom robot model (index i is drawn with {@code model_i.glb}).
  *   <li>{@code Components/Setpoint} - same, but driven by setpoints. Use on a "Ghost" robot.
  *   <li>{@code Components/Names} - names in index order, to help keep config.json in sync.
- *   <li>{@code SideView} - a Mechanism2d drawn from joints with a side view line. Works with no CAD.
+ *   <li>{@code SideView} - a Mechanism2d drawn from joints with a side view line. Works with no
+ *       CAD.
  * </ul>
  *
- * <p>With {@link #enableCalibration()}, every joint also gets live-editable numbers under
- * {@code SmartDashboard/TunableNumbers/<key>/} to line the models up without redeploying.
+ * <p>With {@link #enableCalibration()}, every joint also gets live-editable numbers under {@code
+ * SmartDashboard/TunableNumbers/<key>/} to line the models up without redeploying.
  *
- * <p>Everything is derived from data that subsystems already log, so if logging is turned off during
- * matches the poses can still be regenerated afterwards with AdvantageKit replay.
+ * <p>Everything is derived from data that subsystems already log, so if logging is turned off
+ * during matches the poses can still be regenerated afterwards with AdvantageKit replay.
  */
 public class RobotVisualizer {
   public static final RobotVisualizer mInstance = new RobotVisualizer("RobotVisualizer");
@@ -125,14 +126,14 @@ public class RobotVisualizer {
   }
 
   /**
-   * Publishes live-editable calibration values for every joint, under
-   * {@code SmartDashboard/TunableNumbers/<key>/}:
+   * Publishes live-editable calibration values for every joint, under {@code
+   * SmartDashboard/TunableNumbers/<key>/}:
    *
    * <ul>
    *   <li>{@code ShowZero} - when true, draws every part at zero (its CAD pose), ignoring sensors.
    *       All parts should then sit exactly on the base model.
-   *   <li>{@code <joint>/Offset} - added to the joint's value (degrees for rotary, meters for linear).
-   *       Use it when the model is always off from the real mechanism by the same amount.
+   *   <li>{@code <joint>/Offset} - added to the joint's value (degrees for rotary, meters for
+   *       linear). Use it when the model is always off from the real mechanism by the same amount.
    *   <li>{@code <joint>/PivotX}, {@code PivotY}, {@code PivotZ} - rotary joints only. The pivot in
    *       meters, starting at the value from code. Adjust until the part turns in place.
    * </ul>
@@ -143,7 +144,8 @@ public class RobotVisualizer {
   public void enableCalibration() {
     calibrationEnabled = true;
     if (showZero == null) {
-      showZero = new LoggedNetworkBoolean("/SmartDashboard/TunableNumbers/" + key + "/ShowZero", false);
+      showZero =
+          new LoggedNetworkBoolean("/SmartDashboard/TunableNumbers/" + key + "/ShowZero", false);
     }
     for (VisualizedJoint joint : joints) {
       calibrations.putIfAbsent(joint, new Calibration(key, joint));
@@ -155,14 +157,17 @@ public class RobotVisualizer {
     return key;
   }
 
-  /** Computes and logs all poses. Call once per loop, after subsystems have updated their inputs. */
+  /**
+   * Computes and logs all poses. Call once per loop, after subsystems have updated their inputs.
+   */
   public void periodic() {
     if (joints.isEmpty() || !enabled.getAsBoolean() || (cycle++ % period) != 0) {
       return;
     }
 
     if (!loggedNames) {
-      Logger.recordOutput(key + "/Components/Names", joints.stream().map(j -> j.name).toArray(String[]::new));
+      Logger.recordOutput(
+          key + "/Components/Names", joints.stream().map(j -> j.name).toArray(String[]::new));
       loggedNames = true;
     }
 
@@ -187,9 +192,10 @@ public class RobotVisualizer {
     Pose3d[] poses = new Pose3d[joints.size()];
     for (int i = 0; i < poses.length; i++) {
       VisualizedJoint joint = joints.get(i);
-      double value = (useSetpoints && joint.setpoint != null)
-          ? joint.setpoint.getAsDouble()
-          : joint.measured.getAsDouble();
+      double value =
+          (useSetpoints && joint.setpoint != null)
+              ? joint.setpoint.getAsDouble()
+              : joint.measured.getAsDouble();
       Translation3d origin = joint.origin;
       Calibration calibration = calibrations.get(joint);
       if (calibration != null) {
@@ -206,12 +212,18 @@ public class RobotVisualizer {
     if (sideView == null) {
       sideView = new LoggedMechanism2d(sideViewWidth, sideViewHeight);
     }
-    LoggedMechanismLigament2d measuredLine = sideView
-        .getRoot(joint.name, 0, 0)
-        .append(new LoggedMechanismLigament2d(joint.name, 0, 0, LINE_WEIGHT, joint.lineColor));
-    LoggedMechanismLigament2d setpointLine = joint.setpoint == null ? null : sideView
-        .getRoot(joint.name + " Setpoint", 0, 0)
-        .append(new LoggedMechanismLigament2d(joint.name + " Setpoint", 0, 0, LINE_WEIGHT / 2, SETPOINT_COLOR));
+    LoggedMechanismLigament2d measuredLine =
+        sideView
+            .getRoot(joint.name, 0, 0)
+            .append(new LoggedMechanismLigament2d(joint.name, 0, 0, LINE_WEIGHT, joint.lineColor));
+    LoggedMechanismLigament2d setpointLine =
+        joint.setpoint == null
+            ? null
+            : sideView
+                .getRoot(joint.name + " Setpoint", 0, 0)
+                .append(
+                    new LoggedMechanismLigament2d(
+                        joint.name + " Setpoint", 0, 0, LINE_WEIGHT / 2, SETPOINT_COLOR));
     lines.put(joint, new LoggedMechanismLigament2d[] {measuredLine, setpointLine});
   }
 
@@ -228,7 +240,8 @@ public class RobotVisualizer {
   }
 
   /** Projects the joint's line onto the robot's X-Z plane (viewed from the robot's left side). */
-  private void drawLine(String rootName, VisualizedJoint joint, Pose3d pose, LoggedMechanismLigament2d ligament) {
+  private void drawLine(
+      String rootName, VisualizedJoint joint, Pose3d pose, LoggedMechanismLigament2d ligament) {
     Translation3d start = applyPose(pose, joint.lineStart);
     Translation3d end = applyPose(pose, joint.lineEnd);
     double dx = end.getX() - start.getX();

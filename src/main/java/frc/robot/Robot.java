@@ -13,23 +13,23 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.Volts;
+
+import com.revrobotics.util.StatusLogger;
 import edu.wpi.first.util.sendable.Sendable;
-import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import frc.lib.logging.FilteredNT4Publisher;
-import frc.lib.util.CANBusStatusLogger;
 import frc.lib.util.power.PowerManager;
-import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import frc.lib.visualization.RobotVisualizer;
-
-import static edu.wpi.first.units.Units.Volts;
-
+import frc.robot.canbus.CanHealth;
+import frc.robot.canbus.Ports;
+import org.littletonrobotics.conduit.ConduitApi;
 import org.littletonrobotics.junction.AutoLogOutputManager;
 import org.littletonrobotics.junction.LogFileUtil;
-import org.littletonrobotics.conduit.ConduitApi;
 import org.littletonrobotics.junction.LoggedPowerDistribution;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -47,10 +47,12 @@ public class Robot extends LoggedRobot {
   private Command autonomousCommand;
   private RobotContainer robotContainer;
 
-  private CANBusStatusLogger rioCAN = 
-  new CANBusStatusLogger("rio");
-
   public Robot() {
+    // REVLib writes its own .revlog files by default. AdvantageKit already logs everything we use,
+    // so turn it off before any SPARK is created. Call StatusLogger.start() to get them back (REV
+    // support may ask for one).
+    StatusLogger.disableAutoLogging();
+
     // Record metadata
     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
     Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
@@ -75,12 +77,11 @@ public class Robot extends LoggedRobot {
         // Running on a real robot, log to a USB stick ("/U/logs")
         Logger.addDataReceiver(new WPILOGWriter("/U/logs"));
         // Logs every PDH channel's current, to see which motor draws what
-        LoggedPowerDistribution.getInstance(1, ModuleType.kRev);
-        if (!DriverStation.isFMSAttached()) {
-                Logger.addDataReceiver(new NT4Publisher());
-        }
-        // Hides the visualizer from NT while on the field (it stays in the log file). The FMS check
-        // runs every loop, since the FMS usually connects after robot code starts.
+        LoggedPowerDistribution.getInstance(Ports.PDH.id, ModuleType.kRev);
+        // The only NT publisher: it publishes everything, except that on the field it hides the
+        // visualizer (which stays in the log file). The FMS check runs every loop, since the FMS
+        // usually connects after robot code starts. Adding a plain NT4Publisher too would
+        // publish every value twice.
         Logger.addDataReceiver(new FilteredNT4Publisher(RobotVisualizer.mInstance.getKey()));
         // Logger.registerURCL(URCL.startExternal()); // for sysid
         break;
@@ -111,14 +112,16 @@ public class Robot extends LoggedRobot {
     AutoLogOutputManager.addObject(RobotState.mInstance);
     RobotController.setBrownoutVoltage(Volts.of(5.5));
     if (Constants.currentMode == Constants.Mode.REAL) {
-      // The PDH is owned by LoggedPowerDistribution, so read its logged total current instead of opening it again
+      // The PDH is owned by LoggedPowerDistribution, so read its logged total current instead of
+      // opening it again
       PowerManager.mInstance.useTotalCurrentSupplier(ConduitApi.getInstance()::getPDPTotalCurrent);
     }
-    SmartDashboard.putData("Intake Force Home and Zero", SuperStructure.mInstance.intakeForceHomeCommand());
+    SmartDashboard.putData(
+        "Intake Force Home and Zero", SuperStructure.mInstance.intakeForceHomeCommand());
 
-		for (Sendable sendable : Constants.LOGGED_SENDABLES) {
-			SmartDashboard.putData(sendable);
-		}
+    for (Sendable sendable : Constants.LOGGED_SENDABLES) {
+      SmartDashboard.putData(sendable);
+    }
   }
 
   /** This function is called periodically during all modes. */
@@ -128,6 +131,8 @@ public class Robot extends LoggedRobot {
     CommandScheduler.getInstance().run();
     robotContainer.periodic();
     PowerManager.mInstance.periodic();
+    // After the subsystems, so it sees this loop's connection states
+    CanHealth.mInstance.periodic();
 
     // Return to non-RT thread priority (do not modify the first argument)
     // Threads.setCurrentThreadPriority(false, 10);
@@ -141,9 +146,7 @@ public class Robot extends LoggedRobot {
 
   /** This function is called periodically when disabled. */
   @Override
-  public void disabledPeriodic() {
-    rioCAN.logStatus();
-  }
+  public void disabledPeriodic() {}
 
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
   @Override

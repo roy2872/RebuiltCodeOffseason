@@ -4,12 +4,13 @@ import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 
 public class QXController implements ControllerInterface {
-    
-    private final GenericHID controller;
 
-    public QXController(int port) {
-        controller = new GenericHID(port);
-    }
+  private final GenericHID controller;
+
+  public QXController(int port) {
+    controller = new GenericHID(port);
+  }
+
   @Override
   public Trigger resetGyroButton() {
     return new Trigger(() -> controller.getRawButton(3));

@@ -4,8 +4,7 @@ import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 
 public class DummyController implements ControllerInterface {
-    
-    
+
   private final GenericHID controller;
 
   public DummyController(int port) {

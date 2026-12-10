@@ -41,7 +41,8 @@ class VisionIOPhotonSimTest {
     wideIO = createIO("wide-camera", CameraModel.LIMELIGHT_3G, ROBOT_TO_CAMERA);
 
     // Aimed straight at the tag center
-    double pitch = -Math.atan2(tagPose.getZ() - ROBOT_TO_CAMERA.getZ(), 3.0 - ROBOT_TO_CAMERA.getX());
+    double pitch =
+        -Math.atan2(tagPose.getZ() - ROBOT_TO_CAMERA.getZ(), 3.0 - ROBOT_TO_CAMERA.getX());
     narrowIO =
         createIO(
             "narrow-camera",

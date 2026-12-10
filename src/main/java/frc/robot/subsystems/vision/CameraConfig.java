@@ -8,8 +8,8 @@ import edu.wpi.first.math.geometry.Transform3d;
  *
  * @param name camera name on NetworkTables (Limelight hostname or PhotonVision camera name)
  * @param model camera optics, see {@link CameraModel}
- * @param robotToCamera camera pose in the robot frame, WPILib convention (x forward, y left, z
- *     up). Must match the mounting configured in the camera's own UI.
+ * @param robotToCamera camera pose in the robot frame, WPILib convention (x forward, y left, z up).
+ *     Must match the mounting configured in the camera's own UI.
  * @param roiTuning crop / downscale tuning, see {@link VisionRoiController.Tuning}
  */
 public record CameraConfig(

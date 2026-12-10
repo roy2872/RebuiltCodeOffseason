@@ -33,15 +33,17 @@ import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.LoggedNetworkBoolean;
 
 /**
- * Connects the robot's mechanisms to {@link FuelSim}: fuel is picked up by the intake on the +x side,
- * carried in the hopper, and shot out of the -x side with the flywheel speed and hood angle the
- * mechanisms actually reached, so missed setpoints show up as missed shots.
+ * Connects the robot's mechanisms to {@link FuelSim}: fuel is picked up by the intake on the +x
+ * side, carried in the hopper, and shot out of the -x side with the flywheel speed and hood angle
+ * the mechanisms actually reached, so missed setpoints show up as missed shots.
  */
 public class RobotFuelSim {
   // TODO: measure on the robot
   private static final int CAPACITY = 40;
-  // Where held fuel is drawn, only for the 3D view. It runs from this far in from the shooter-side edge
-  // of the robot to the intake-side edge, plus however far the intake is open, across the inside of the
+  // Where held fuel is drawn, only for the 3D view. It runs from this far in from the shooter-side
+  // edge
+  // of the robot to the intake-side edge, plus however far the intake is open, across the inside of
+  // the
   // robot. Fuel that doesn't fit (a full load with the intake stowed) isn't drawn, though
   // FieldSimulation/FuelHeld still counts it.
   private static final double HOPPER_BACK_FROM_ROBOT_EDGE = 0.30; // m
@@ -65,10 +67,8 @@ public class RobotFuelSim {
   private final FuelSim fuelSim = new FuelSim();
   private final Supplier<Pose2d> poseSupplier;
   private final Supplier<ChassisSpeeds> fieldSpeedsSupplier;
-  private final double bumperLength =
-      DriveConstants.mapleSimConfig.bumperLengthX.in(Meters);
-  private final double bumperWidth =
-      DriveConstants.mapleSimConfig.bumperWidthY.in(Meters);
+  private final double bumperLength = DriveConstants.mapleSimConfig.bumperLengthX.in(Meters);
+  private final double bumperWidth = DriveConstants.mapleSimConfig.bumperWidthY.in(Meters);
 
   private int fuelHeld = 0;
   // Fraction of the next fuel already pushed into the shooter or out of the intake
@@ -83,7 +83,8 @@ public class RobotFuelSim {
     this.poseSupplier = poseSupplier;
     this.fieldSpeedsSupplier = fieldSpeedsSupplier;
 
-    fuelSim.registerRobot(bumperWidth, bumperLength, BUMPER_HEIGHT, poseSupplier, fieldSpeedsSupplier);
+    fuelSim.registerRobot(
+        bumperWidth, bumperLength, BUMPER_HEIGHT, poseSupplier, fieldSpeedsSupplier);
     fuelSim.registerIntake(
         bumperLength / 2,
         bumperLength / 2 + IntakeDeployConstants.VISUALIZATION_TRAVEL.getX(),
@@ -125,10 +126,12 @@ public class RobotFuelSim {
   public void placeFuelInFrontOfIntake() {
     Pose2d robot = poseSupplier.get();
     Translation2d spot =
-        robot.getTranslation()
+        robot
+            .getTranslation()
             .plus(new Translation2d(bumperLength / 2 + 0.12, 0.0).rotateBy(robot.getRotation()));
     fuelSim.spawnFuel(
-        new Translation3d(spot.getX(), spot.getY(), FieldConstants.fuelDiameter / 2), new Translation3d());
+        new Translation3d(spot.getX(), spot.getY(), FieldConstants.fuelDiameter / 2),
+        new Translation3d());
   }
 
   /** Call every loop, after the drivetrain sim has stepped. */
@@ -162,8 +165,10 @@ public class RobotFuelSim {
   private void updateShooter() {
     double feedFraction =
         voltageSetpoint(Feeder.mInstance.getSetpoint()) / FeederConstants.FEED_VOLTAGE.in(Volts);
-    double mainWheelSpeed = Shooter.mInstance.getVelocity().in(RotationsPerSecond)
-        * Math.PI * ShooterConstants.FLYWHEEL_DIAMETER.in(Meters);
+    double mainWheelSpeed =
+        Shooter.mInstance.getVelocity().in(RotationsPerSecond)
+            * Math.PI
+            * ShooterConstants.FLYWHEEL_DIAMETER.in(Meters);
     if (feedFraction <= 0 || mainWheelSpeed < MIN_LAUNCH_SURFACE_SPEED || fuelHeld == 0) {
       launchProgress = 0.0;
       return;
@@ -195,10 +200,13 @@ public class RobotFuelSim {
       Pose2d robot = poseSupplier.get();
       ChassisSpeeds speeds = fieldSpeedsSupplier.get();
       // Just past the bumper, so the robot doesn't push it straight back
-      Translation2d exit = robot.getTranslation()
-          .plus(new Translation2d(bumperLength / 2 + 0.1, 0.0).rotateBy(robot.getRotation()));
-      Translation2d velocity = new Translation2d(PURGE_SPEED, robot.getRotation())
-          .plus(new Translation2d(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond));
+      Translation2d exit =
+          robot
+              .getTranslation()
+              .plus(new Translation2d(bumperLength / 2 + 0.1, 0.0).rotateBy(robot.getRotation()));
+      Translation2d velocity =
+          new Translation2d(PURGE_SPEED, robot.getRotation())
+              .plus(new Translation2d(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond));
       fuelSim.spawnFuel(
           new Translation3d(exit.getX(), exit.getY(), BUMPER_HEIGHT / 2),
           new Translation3d(velocity.getX(), velocity.getY(), 0.0));
@@ -212,15 +220,17 @@ public class RobotFuelSim {
   }
 
   /**
-   * Slots for held fuel in the robot frame, filled bottom layer first. Each layer is a grid of touching
-   * balls, and every other layer is shifted half a ball so it sits in the gaps of the one below.
+   * Slots for held fuel in the robot frame, filled bottom layer first. Each layer is a grid of
+   * touching balls, and every other layer is shifted half a ball so it sits in the gaps of the one
+   * below.
    *
    * @param backX back edge of the hopper (robot frame)
    * @param frontX front edge of the hopper, which moves out with the intake
    * @param halfWidth half the hopper's width, centered on the robot
    * @return up to count slots, fewer if they don't all fit
    */
-  private static Translation3d[] hopperSlots(double backX, double frontX, double halfWidth, int count) {
+  private static Translation3d[] hopperSlots(
+      double backX, double frontX, double halfWidth, int count) {
     double radius = FuelSim.FUEL_RADIUS;
     double diameter = 2 * radius;
     // Rounded so float error can't drop a ball that exactly fits
@@ -237,10 +247,11 @@ public class RobotFuelSim {
       // A shifted layer has room for one fewer ball each way
       for (int row = 0; row < rows - (shifted ? 1 : 0) && i < count; row++) {
         for (int column = 0; column < columns - (shifted ? 1 : 0) && i < count; column++) {
-          slots[i++] = new Translation3d(
-              backX + radius + offset + column * diameter,
-              -halfWidth + radius + offset + row * diameter,
-              z);
+          slots[i++] =
+              new Translation3d(
+                  backX + radius + offset + column * diameter,
+                  -halfWidth + radius + offset + row * diameter,
+                  z);
         }
       }
     }
@@ -248,18 +259,22 @@ public class RobotFuelSim {
   }
 
   /**
-   * Field positions of the fuel in the robot, for the 3D view. Fuel spreads forward into the intake as
-   * it opens, so a stowed intake stacks it higher.
+   * Field positions of the fuel in the robot, for the 3D view. Fuel spreads forward into the intake
+   * as it opens, so a stowed intake stacks it higher.
    */
   private Translation3d[] heldFuelPositions() {
-    double intakeExtension = IntakeDeploy.mInstance.getPosition()
-        .minus(IntakeDeployConstants.INTAKE_STOWED_ANGLE)
-        .in(Rotations) * IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION.in(Meters);
-    Translation3d[] slots = hopperSlots(
-        -bumperLength / 2 + HOPPER_BACK_FROM_ROBOT_EDGE,
-        bumperLength / 2 + Math.max(intakeExtension, 0.0),
-        bumperWidth / 2 - BUMPER_THICKNESS,
-        fuelHeld);
+    double intakeExtension =
+        IntakeDeploy.mInstance
+                .getPosition()
+                .minus(IntakeDeployConstants.INTAKE_STOWED_ANGLE)
+                .in(Rotations)
+            * IntakeDeployConstants.VISUALIZATION_EXTENSION_PER_ROTATION.in(Meters);
+    Translation3d[] slots =
+        hopperSlots(
+            -bumperLength / 2 + HOPPER_BACK_FROM_ROBOT_EDGE,
+            bumperLength / 2 + Math.max(intakeExtension, 0.0),
+            bumperWidth / 2 - BUMPER_THICKNESS,
+            fuelHeld);
 
     Pose2d robot = poseSupplier.get();
     Translation3d[] positions = new Translation3d[slots.length];
@@ -296,20 +311,23 @@ public class RobotFuelSim {
     Translation2d offset = onRobot.toTranslation2d().rotateBy(robot.getRotation());
     Translation2d position = robot.getTranslation().plus(offset);
     // The shooter moves with the chassis, including the part of its speed from turning
-    Translation2d shooterVelocity = new Translation2d(
-        fieldSpeeds.vxMetersPerSecond - fieldSpeeds.omegaRadiansPerSecond * offset.getY(),
-        fieldSpeeds.vyMetersPerSecond + fieldSpeeds.omegaRadiansPerSecond * offset.getX());
+    Translation2d shooterVelocity =
+        new Translation2d(
+            fieldSpeeds.vxMetersPerSecond - fieldSpeeds.omegaRadiansPerSecond * offset.getY(),
+            fieldSpeeds.vyMetersPerSecond + fieldSpeeds.omegaRadiansPerSecond * offset.getX());
 
     Rotation2d direction = robot.getRotation().plus(Rotation2d.k180deg); // Shooter faces -x
     double horizontalSpeed = exitSpeed * Math.cos(launchAngle);
-    Translation3d velocity = new Translation3d(
-        horizontalSpeed * direction.getCos() + shooterVelocity.getX(),
-        horizontalSpeed * direction.getSin() + shooterVelocity.getY(),
-        exitSpeed * Math.sin(launchAngle));
+    Translation3d velocity =
+        new Translation3d(
+            horizontalSpeed * direction.getCos() + shooterVelocity.getX(),
+            horizontalSpeed * direction.getSin() + shooterVelocity.getY(),
+            exitSpeed * Math.sin(launchAngle));
     // Backspin: the axis is (direction x up), so the top of the ball moves back toward the robot
     Translation3d spin =
         new Translation3d(direction.getSin(), -direction.getCos(), 0.0).times(spinRate);
 
-    return new Launch(new Translation3d(position.getX(), position.getY(), onRobot.getZ()), velocity, spin);
+    return new Launch(
+        new Translation3d(position.getX(), position.getY(), onRobot.getZ()), velocity, spin);
   }
 }

@@ -33,7 +33,10 @@ class HoodSimTest {
 
   @Test
   void movesBetweenSetpoints() {
-    assertEquals(HoodConstants.HOOD_STARTING_ANGLE.in(Degrees), hood.getPosition().in(Degrees), TOLERANCE_DEGREES);
+    assertEquals(
+        HoodConstants.HOOD_STARTING_ANGLE.in(Degrees),
+        hood.getPosition().in(Degrees),
+        TOLERANCE_DEGREES);
 
     goTo(Hood.MAX_ANGLE, HoodConstants.HOOD_MAX_ANGLE);
     // Mid-range, so the controller (not the sim's hard stop) has to hold it

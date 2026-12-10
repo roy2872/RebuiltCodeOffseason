@@ -59,7 +59,8 @@ class AutoRoutineSimTest {
     Pose2d end = Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose();
     assertTrue(!routine.isScheduled(), "didn't arrive in 10 s, at " + end);
     assertTrue(end.getTranslation().getDistance(target.getTranslation()) < 0.3, "ended at " + end);
-    assertEquals(180.0, Math.abs(end.getRotation().getDegrees()), 5.0, "ended facing " + end.getRotation());
+    assertEquals(
+        180.0, Math.abs(end.getRotation().getDegrees()), 5.0, "ended facing " + end.getRotation());
   }
 
   private static void step() throws InterruptedException {

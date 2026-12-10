@@ -15,7 +15,9 @@ package frc.lib.util;
 
 import static edu.wpi.first.units.Units.Seconds;
 
+import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
+import com.ctre.phoenix6.StatusSignal;
 import edu.wpi.first.wpilibj.Timer;
 import java.util.function.Supplier;
 import org.ironmaple.simulation.SimulatedArena;
@@ -27,6 +29,24 @@ public class PhoenixUtil {
       var error = command.get();
       if (error.isOK()) break;
     }
+  }
+
+  /**
+   * Refreshes signals like {@link BaseStatusSignal#refreshAll} but without printing an error to the
+   * Driver Station for every signal of a missing device, every loop. The CAN health monitor reports
+   * missing devices once, saying where on the bus the problem is.
+   *
+   * @return OK, or the first error among the signals.
+   */
+  public static StatusCode refreshQuietly(BaseStatusSignal... signals) {
+    StatusCode result = StatusCode.OK;
+    for (BaseStatusSignal signal : signals) {
+      StatusCode status = ((StatusSignal<?>) signal).refresh(false).getStatus();
+      if (result.isOK() && !status.isOK()) {
+        result = status;
+      }
+    }
+    return result;
   }
 
   public static double[] getSimulationOdometryTimeStamps() {

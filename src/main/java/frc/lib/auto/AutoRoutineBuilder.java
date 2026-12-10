@@ -54,7 +54,14 @@ public final class AutoRoutineBuilder {
       if (part.pathName().isPresent()) {
         List<Pose2d> pathPoses = drive.pathPoses(part.pathName().get());
         if (pathPoses.isEmpty()) {
-          warnings.add("Part " + (i + 1) + " (" + part.name() + "): path '" + part.pathName().get() + "' not found");
+          warnings.add(
+              "Part "
+                  + (i + 1)
+                  + " ("
+                  + part.name()
+                  + "): path '"
+                  + part.pathName().get()
+                  + "' not found");
         } else {
           partSeconds += drive.estimateDriveSeconds(bluePose, pathPoses.get(0));
           for (int p = 1; p < pathPoses.size(); p++) {
@@ -80,7 +87,8 @@ public final class AutoRoutineBuilder {
 
     if (seconds > AUTO_LENGTH_SEC) {
       warnings.add(
-          String.format("Routine is about %.1f s, longer than the %.0f s auto", seconds, AUTO_LENGTH_SEC));
+          String.format(
+              "Routine is about %.1f s, longer than the %.0f s auto", seconds, AUTO_LENGTH_SEC));
     }
     Command command =
         Commands.sequence(commands.toArray(new Command[0])).withName("Auto: " + start.name());

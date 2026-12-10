@@ -24,7 +24,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * A healthy simulated robot passes the self test. The swerve and fuel steps run separately: in sim
- * the swerve steps drive the robot (its wheels can't be off the ground) and would knock the fuel away.
+ * the swerve steps drive the robot (its wheels can't be off the ground) and would knock the fuel
+ * away.
  */
 class SelfTestSimTest {
   private static RobotFuelSim fuelSim;
@@ -49,7 +50,8 @@ class SelfTestSimTest {
     selfTest.setWheelsOffGround(true);
     selfTest.setFuelPath(false);
     String[] results = run(selfTest, () -> {});
-    assertPassed(results, "Hood Home", "Intake Deploy", "Feeder", "Shooter Spin Up", "Swerve Drive");
+    assertPassed(
+        results, "Hood Home", "Intake Deploy", "Feeder", "Shooter Spin Up", "Swerve Drive");
   }
 
   @Test

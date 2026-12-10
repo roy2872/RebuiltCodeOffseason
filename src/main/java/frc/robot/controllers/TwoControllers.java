@@ -7,7 +7,8 @@ public class TwoControllers implements ControllerInterface {
   private final ControllerInterface mainController;
   private final ControllerInterface operatorController;
 
-  public TwoControllers(ControllerInterface mainController, ControllerInterface operatorController) {
+  public TwoControllers(
+      ControllerInterface mainController, ControllerInterface operatorController) {
     this.mainController = mainController;
     this.operatorController = operatorController;
   }

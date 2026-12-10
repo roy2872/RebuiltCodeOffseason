@@ -34,10 +34,12 @@ class RobotFuelSimCommandTest {
     // Constants must load before any subsystem, as on the robot
     assertEquals(Constants.Mode.SIM, Constants.currentMode);
     Constants.RobotState.shooterTableData = TableLoader.loadFromCSV("hubSolutions.csv");
-    Constants.RobotState.fetchingTableData = TableLoader.loadDoubleMapFromCSV("fetchingSolutions.csv");
-    sim = new RobotFuelSim(
-        Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
-        Drive.mInstance.driveSimulation::getDriveTrainSimulatedChassisSpeedsFieldRelative);
+    Constants.RobotState.fetchingTableData =
+        TableLoader.loadDoubleMapFromCSV("fetchingSolutions.csv");
+    sim =
+        new RobotFuelSim(
+            Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
+            Drive.mInstance.driveSimulation::getDriveTrainSimulatedChassisSpeedsFieldRelative);
   }
 
   @Test
@@ -45,13 +47,16 @@ class RobotFuelSimCommandTest {
     // Drive into the neutral zone fuel while holding intake, starting it at the same time
     place(new Pose2d(6.0, 4.0, Rotation2d.kZero));
     int preloaded = sim.getFuelHeld();
-    CommandScheduler.getInstance().schedule(
-        SuperStructure.mInstance.intakeCommand(),
-        Commands.run(() -> Drive.mInstance.runVelocity(new ChassisSpeeds(1.5, 0, 0)), Drive.mInstance));
+    CommandScheduler.getInstance()
+        .schedule(
+            SuperStructure.mInstance.intakeCommand(),
+            Commands.run(
+                () -> Drive.mInstance.runVelocity(new ChassisSpeeds(1.5, 0, 0)), Drive.mInstance));
     run(2.0);
     CommandScheduler.getInstance().cancelAll();
     int intaked = sim.getFuelHeld() - preloaded;
-    assertTrue(intaked >= 20, "only picked up " + intaked + " fuel driving through the neutral zone");
+    assertTrue(
+        intaked >= 20, "only picked up " + intaked + " fuel driving through the neutral zone");
 
     // Shoot at the blue hub from about 2.5 m, starting turned away so it has to aim
     place(new Pose2d(2.0, 4.0, Rotation2d.kZero));
@@ -71,7 +76,8 @@ class RobotFuelSimCommandTest {
   @Test
   void fetchShootsTowardOwnAlliance() {
     // The robot was turned when it was last reset, like after a disable in sim
-    Drive.mInstance.driveSimulation.setSimulationWorldPose(new Pose2d(8.0, 2.0, Rotation2d.fromDegrees(16)));
+    Drive.mInstance.driveSimulation.setSimulationWorldPose(
+        new Pose2d(8.0, 2.0, Rotation2d.fromDegrees(16)));
     run(0.1);
     place(new Pose2d(8.0, 2.0, Rotation2d.fromDegrees(90)));
     sim.reset();
@@ -82,7 +88,8 @@ class RobotFuelSimCommandTest {
     CommandScheduler.getInstance().cancelAll();
 
     // Facing 0 degrees puts the -x shooter toward the blue wall
-    double heading = Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose().getRotation().getDegrees();
+    double heading =
+        Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose().getRotation().getDegrees();
     assertEquals(0.0, heading, 2.0, "fetch aimed the real robot wrong");
     assertEquals(held, held - sim.getFuelHeld(), "fetch did not shoot everything it held");
   }

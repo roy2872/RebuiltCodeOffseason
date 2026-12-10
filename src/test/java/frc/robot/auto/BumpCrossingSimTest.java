@@ -68,8 +68,7 @@ class BumpCrossingSimTest {
     assertTrue(!RobotState.mInstance.isTilted(), "still on the bump");
     assertTrue(!command.isScheduled(), "didn't arrive in 20 s");
     Pose2d end = Drive.mInstance.driveSimulation.getSimulatedDriveTrainPose();
-    assertTrue(
-        end.getTranslation().getDistance(target.getTranslation()) < 0.3, "ended at " + end);
+    assertTrue(end.getTranslation().getDistance(target.getTranslation()) < 0.3, "ended at " + end);
   }
 
   private static void step() throws InterruptedException {

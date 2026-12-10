@@ -12,18 +12,15 @@ public class Hood extends ServoMotorSubsystem<SparkMaxConfig, MotorIOSparkMax> {
 
   // Preset Setpoints
   public static final Setpoint<Voltage> IDLE = Setpoint.withNeutralSetpoint();
-  public static final Setpoint<Angle> MAX_ANGLE = Setpoint.withMotionMagicSetpoint(HoodConstants.HOOD_MAX_ANGLE);
-  public static final Setpoint<Angle> STOWED= Setpoint.withMotionMagicSetpoint(HoodConstants.HOOD_MIN_ANGLE);
+  public static final Setpoint<Angle> MAX_ANGLE =
+      Setpoint.withMotionMagicSetpoint(HoodConstants.HOOD_MAX_ANGLE);
+  public static final Setpoint<Angle> STOWED =
+      Setpoint.withMotionMagicSetpoint(HoodConstants.HOOD_MIN_ANGLE);
 
   public static final Hood mInstance = new Hood();
 
   public Hood() {
-    super(
-        HoodConstants.getMotorIO(),
-        "Hood",
-        HoodConstants.HOOD_ANGLE_TOLERANCE,
-        false
-    );
+    super(HoodConstants.getMotorIO(), "Hood", HoodConstants.HOOD_ANGLE_TOLERANCE, false);
     setCurrentPosition(HoodConstants.HOOD_STARTING_ANGLE);
     // 1 motor x 10A smart limit
     enablePowerManagement(PowerPriority.HIGH, 6.0, 10.0);

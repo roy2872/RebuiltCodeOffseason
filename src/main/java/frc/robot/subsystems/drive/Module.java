@@ -1,17 +1,26 @@
 package frc.robot.subsystems.drive;
 
+import static edu.wpi.first.units.Units.Meters;
+
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
-
-import static edu.wpi.first.units.Units.Meters;
-
+import frc.lib.can.CanDeviceRegistry;
+import frc.robot.canbus.Ports;
 import org.littletonrobotics.junction.Logger;
 
 public class Module {
+  /** CAN devices of each module (drive, steer, encoder), by module index. */
+  private static final Ports[][] MODULE_PORTS = {
+    {Ports.FL_DRIVE, Ports.FL_STEER, Ports.FL_ENCODER},
+    {Ports.FR_DRIVE, Ports.FR_STEER, Ports.FR_ENCODER},
+    {Ports.BL_DRIVE, Ports.BL_STEER, Ports.BL_ENCODER},
+    {Ports.BR_DRIVE, Ports.BR_STEER, Ports.BR_ENCODER}
+  };
+
   private final ModuleIO io;
   private final ModuleIOInputsAutoLogged inputs = new ModuleIOInputsAutoLogged();
   private final int index;
@@ -25,12 +34,10 @@ public class Module {
   private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
   private double[] odometryTimestamps = new double[] {};
 
-  public Module(
-      ModuleIO io,
-      int index
-      //, SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
+  public Module(ModuleIO io, int index
+      // , SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>
       //     constants
-          ) {
+      ) {
     this.io = io;
     this.index = index;
     // this.constants = constants;
@@ -45,6 +52,13 @@ public class Module {
         new Alert(
             "Disconnected turn encoder on module " + Integer.toString(index) + ".",
             AlertType.kError);
+
+    // Lets the CAN health monitor see these devices
+    Ports[] ports = MODULE_PORTS[index];
+    CanDeviceRegistry.register(ports[0].bus.busName(), ports[0].id, () -> inputs.driveConnected);
+    CanDeviceRegistry.register(ports[1].bus.busName(), ports[1].id, () -> inputs.turnConnected);
+    CanDeviceRegistry.register(
+        ports[2].bus.busName(), ports[2].id, () -> inputs.turnEncoderConnected);
   }
 
   public void periodic() {
@@ -60,7 +74,8 @@ public class Module {
     odometryPositions = new SwerveModulePosition[sampleCount];
     odometryTimestamps = new double[sampleCount];
     for (int i = 0; i < sampleCount; i++) {
-      double positionMeters = inputs.odometryDrivePositionsRad[i] * DriveConstants.WHEEL_RADIUS.in(Meters);
+      double positionMeters =
+          inputs.odometryDrivePositionsRad[i] * DriveConstants.WHEEL_RADIUS.in(Meters);
       Rotation2d angle = inputs.odometryTurnPositions[i];
       odometryPositions[i] = new SwerveModulePosition(positionMeters, angle);
       odometryTimestamps[i] = inputs.odometryTimestamps[i];

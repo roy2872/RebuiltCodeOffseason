@@ -8,8 +8,8 @@ import org.littletonrobotics.junction.networktables.NT4Publisher;
 
 /**
  * An {@link NT4Publisher} that stops publishing chosen output keys while the robot is connected to
- * the FMS, to save field bandwidth. The keys are still saved by the WPILOGWriter, so nothing is lost
- * for post-match review.
+ * the FMS, to save field bandwidth. The keys are still saved by the WPILOGWriter, so nothing is
+ * lost for post-match review.
  *
  * <p>The FMS flag is read from the logged DriverStation data every loop instead of once at boot,
  * since the FMS usually connects after the robot code has started.
@@ -21,8 +21,8 @@ public class FilteredNT4Publisher implements LogDataReceiver {
   /**
    * Creates a publisher. With no keys, nothing from AdvantageKit is published while on the field.
    *
-   * @param outputKeysHiddenOnField Output keys (as passed to Logger.recordOutput) to stop publishing
-   *     while the FMS is attached. Each also hides everything below it.
+   * @param outputKeysHiddenOnField Output keys (as passed to Logger.recordOutput) to stop
+   *     publishing while the FMS is attached. Each also hides everything below it.
    */
   public FilteredNT4Publisher(String... outputKeysHiddenOnField) {
     hiddenPrefixes = new String[outputKeysHiddenOnField.length * 2];

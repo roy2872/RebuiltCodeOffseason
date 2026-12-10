@@ -30,7 +30,8 @@ class BumpCrossingTest {
   @Test
   void noCrossingInsideAZone() {
     assertTrue(
-        BumpCrossing.plan(new Pose2d(2.0, 2.0, Rotation2d.kZero), new Pose2d(3.0, 6.0, Rotation2d.kZero))
+        BumpCrossing.plan(
+                new Pose2d(2.0, 2.0, Rotation2d.kZero), new Pose2d(3.0, 6.0, Rotation2d.kZero))
             .isEmpty());
   }
 
@@ -44,7 +45,8 @@ class BumpCrossingTest {
     assertTrue(crossing.approach().getX() < BumpCrossing.BLUE_HUB_LINE_X);
     assertTrue(crossing.exit().getX() > BumpCrossing.BLUE_HUB_LINE_X);
     assertEquals(BumpCrossing.BUMP_Y[0], crossing.approach().getY(), 1e-9, "used the far bump");
-    assertEquals(crossing.approach().getY(), crossing.exit().getY(), 1e-9, "crossing isn't straight");
+    assertEquals(
+        crossing.approach().getY(), crossing.exit().getY(), 1e-9, "crossing isn't straight");
   }
 
   @Test
@@ -61,7 +63,8 @@ class BumpCrossingTest {
   @Test
   void approachAndExitAreClearOfTheLineAtAnyHeading() {
     var crossing =
-        BumpCrossing.plan(new Pose2d(2.0, 4.0, Rotation2d.kZero), new Pose2d(8.0, 4.0, Rotation2d.kZero))
+        BumpCrossing.plan(
+                new Pose2d(2.0, 4.0, Rotation2d.kZero), new Pose2d(8.0, 4.0, Rotation2d.kZero))
             .get(0);
     double lineHalfDepth = edu.wpi.first.math.util.Units.inchesToMeters(53.0) / 2.0;
     double clearance =
@@ -89,7 +92,8 @@ class BumpCrossingTest {
 
     // Beside the hub, not a bump
     double[] hub =
-        BumpCrossing.simulatedTiltDegrees(new Pose2d(BumpCrossing.BLUE_HUB_LINE_X, 4.0345, diagonal));
+        BumpCrossing.simulatedTiltDegrees(
+            new Pose2d(BumpCrossing.BLUE_HUB_LINE_X, 4.0345, diagonal));
     assertEquals(0.0, Math.hypot(hub[0], hub[1]), 1e-9);
   }
 }

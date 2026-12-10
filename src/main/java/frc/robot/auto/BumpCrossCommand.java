@@ -32,15 +32,18 @@ public class BumpCrossCommand extends Command {
       new TunableNumber("Auto/BumpCrossing/MaxLateralSpeed", 0.5);
   private static final TunableNumber levelSeconds =
       new TunableNumber("Auto/BumpCrossing/LevelSeconds", 0.2);
+
   /** Past the planned end with no bump seen: stop rather than keep going. */
   private static final TunableNumber overshootMeters =
       new TunableNumber("Auto/BumpCrossing/OvershootMeters", 0.5);
 
   /** Tilt only counts this far into the crossing, so a bump of the robot at the start doesn't. */
   private static final double ARM_DISTANCE = 0.25;
+
   /** From the line, where the farthest wheel leaves the bump. */
   private static final double WHEELS_OFF_DISTANCE =
       BumpCrossing.BUMP_HALF_DEPTH + DriveConstants.moduleTranslations[0].getNorm();
+
   /** Once level: the rest of the way to the exit. */
   private static final double CLEAR_DISTANCE =
       Math.max(0.0, BumpCrossing.APPROACH_OFFSET - WHEELS_OFF_DISTANCE);

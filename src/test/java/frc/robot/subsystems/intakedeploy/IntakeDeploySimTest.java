@@ -58,7 +58,8 @@ class IntakeDeploySimTest {
         IntakeDeployConstants.INTAKE_DEPLOYED_ANGLE.in(Rotations),
         intake.getSetpointDoubleInUnits(),
         TOLERANCE_ROTATIONS);
-    assertTrue(intake.getStatorCurrent().in(Amps) < 5.0, "still drawing " + intake.getStatorCurrent());
+    assertTrue(
+        intake.getStatorCurrent().in(Amps) < 5.0, "still drawing " + intake.getStatorCurrent());
     goTo(IntakeDeploy.STOWED, IntakeDeployConstants.INTAKE_STOWED_ANGLE);
   }
 

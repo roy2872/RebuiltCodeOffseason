@@ -33,301 +33,321 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.UnaryOperator;
 
-/**
- * Class used to control a main TalonFX and any number of followers for a real mechanism.
- */
+/** Class used to control a main TalonFX and any number of followers for a real mechanism. */
 public class MotorIOTalonFX extends MotorIO<TalonFXConfiguration> {
-    protected final TalonFX main;
-    protected final TalonFX[] followers;
-    protected TalonFXConfiguration config;
-    protected TalonFXConfiguration followerConfig;
-    private final ControlRequestGetter requestGetter;
-    private BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
-    private ThreadPoolExecutor threadPoolExecutor =
-            new ThreadPoolExecutor(1, 1, 5, java.util.concurrent.TimeUnit.MILLISECONDS, queue);
-    private boolean configFailed = false;
+  protected final TalonFX main;
+  protected final TalonFX[] followers;
+  protected TalonFXConfiguration config;
+  protected TalonFXConfiguration followerConfig;
+  private final ControlRequestGetter requestGetter;
+  private BlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+  private ThreadPoolExecutor threadPoolExecutor =
+      new ThreadPoolExecutor(1, 1, 5, java.util.concurrent.TimeUnit.MILLISECONDS, queue);
+  private boolean configFailed = false;
 
-    public void applyConfig(TalonFX fx, TalonFXConfiguration config) {
-        threadPoolExecutor.submit(() -> {
-            for (int i = 0; i < 5; i++) {
-                StatusCode result = fx.getConfigurator().apply(config);
-                if (result.isOK()) {
-                    break;
-                } else {
-                    configFailed = true;
-                }
+  public void applyConfig(TalonFX fx, TalonFXConfiguration config) {
+    threadPoolExecutor.submit(
+        () -> {
+          for (int i = 0; i < 5; i++) {
+            StatusCode result = fx.getConfigurator().apply(config);
+            if (result.isOK()) {
+              break;
+            } else {
+              configFailed = true;
             }
+          }
         });
+  }
+
+  @Override
+  public void updateInputs() {
+    updateMotorInputs(inputs, main);
+
+    for (int i = 0; i < followers.length; i++) {
+      updateMotorInputs(followerInputs[i], followers[i]);
     }
+  }
 
-    @Override
-    public void updateInputs() {
-        updateMotorInputs(inputs, main);
+  /**
+   * Updates one Inputs from readings of a TalonFX motor
+   *
+   * @param inputsToUpdate Inputs to update from reading.
+   * @param motor Motor to read from.
+   */
+  protected void updateMotorInputs(Inputs inputsToUpdate, TalonFX motor) {
+    // refresh(false): a missing motor is reported once by the CAN health monitor, instead of an
+    // error per signal per loop on the Driver Station
+    inputsToUpdate.position = motor.getPosition(false).refresh(false).getValue();
+    inputsToUpdate.velocity = motor.getVelocity(false).refresh(false).getValue();
+    inputsToUpdate.statorCurrent = motor.getStatorCurrent(false).refresh(false).getValue();
+    inputsToUpdate.supplyCurrent = motor.getSupplyCurrent(false).refresh(false).getValue();
+    inputsToUpdate.motorVoltage = motor.getMotorVoltage(false).refresh(false).getValue();
+    inputsToUpdate.pidVoltage =
+        Units.Volts.of(motor.getClosedLoopOutput(false).refresh(false).getValue());
+    inputsToUpdate.motorTemperature = motor.getDeviceTemp(false).refresh(false).getValue();
+    inputsToUpdate.acceleration = motor.getAcceleration(false).refresh(false).getValue();
+    inputsToUpdate.connected = isConnected(motor);
+  }
 
-        for (int i = 0; i < followers.length; i++) {
-            updateMotorInputs(followerInputs[i], followers[i]);
-        }
-    }
+  /** Whether the TalonFX's status frames are still arriving. */
+  protected boolean isConnected(TalonFX motor) {
+    return motor.isConnected();
+  }
 
-    /**
-     * Updates one Inputs from readings of a TalonFX motor
-     *
-     * @param inputsToUpdate Inputs to update from reading.
-     * @param motor Motor to read from.
-     */
-    protected void updateMotorInputs(Inputs inputsToUpdate, TalonFX motor) {
-        inputsToUpdate.position = motor.getPosition().getValue();
-        inputsToUpdate.velocity = motor.getVelocity().getValue();
-        inputsToUpdate.statorCurrent = motor.getStatorCurrent().getValue();
-        inputsToUpdate.supplyCurrent = motor.getSupplyCurrent().getValue();
-        inputsToUpdate.motorVoltage = motor.getMotorVoltage().getValue();
-        inputsToUpdate.pidVoltage = Units.Volts.of(motor.getClosedLoopOutput().getValue());
-        inputsToUpdate.motorTemperature = motor.getDeviceTemp().getValue();
-        inputsToUpdate.acceleration = motor.getAcceleration().getValue();
-    }
+  private void setControl(ControlRequest request) {
+    main.setControl(request);
+  }
 
-    private void setControl(ControlRequest request) {
-        main.setControl(request);
-    }
+  @Override
+  public void setNeutralSetpoint() {
+    setControl(new NeutralOut());
+  }
 
-    @Override
-    public void setNeutralSetpoint() {
-        setControl(new NeutralOut());
-    }
+  @Override
+  public void setCoastSetpoint() {
+    setControl(new CoastOut());
+  }
 
-    @Override
-    public void setCoastSetpoint() {
-        setControl(new CoastOut());
-    }
+  @Override
+  protected void setVoltageSetpoint(Voltage voltage) {
+    setControl(requestGetter.getVoltageRequest(voltage));
+  }
 
-    @Override
-    protected void setVoltageSetpoint(Voltage voltage) {
-        setControl(requestGetter.getVoltageRequest(voltage));
-    }
+  @Override
+  protected void setDutyCycleSetpoint(Dimensionless percent) {
+    setControl(requestGetter.getDutyCycleRequest(percent));
+  }
 
-    @Override
-    protected void setDutyCycleSetpoint(Dimensionless percent) {
-        setControl(requestGetter.getDutyCycleRequest(percent));
-    }
+  @Override
+  protected void setMotionMagicSetpoint(Angle mechanismPosition) {
+    setMotionMagicSetpoint(mechanismPosition, 0);
+  }
 
-    @Override
-    protected void setMotionMagicSetpoint(Angle mechanismPosition) {
-        setMotionMagicSetpoint(mechanismPosition, 0);
-    }
+  @Override
+  protected void setMotionMagicSetpoint(Angle mechanismPosition, int slot) {
+    setControl(requestGetter.getMotionMagicRequest(mechanismPosition, slot));
+  }
 
-    @Override
-    protected void setMotionMagicSetpoint(Angle mechanismPosition, int slot) {
-        setControl(requestGetter.getMotionMagicRequest(mechanismPosition, slot));
-    }
+  @Override
+  protected void setVelocitySetpoint(AngularVelocity mechanismVelocity) {
+    setVelocitySetpoint(mechanismVelocity, 1);
+  }
 
-    @Override
-    protected void setVelocitySetpoint(AngularVelocity mechanismVelocity) {
-        setVelocitySetpoint(mechanismVelocity, 1);
-    }
+  @Override
+  protected void setVelocitySetpoint(AngularVelocity mechanismVelocity, int slot) {
+    setControl(requestGetter.getVelocityRequest(mechanismVelocity, slot));
+  }
 
-    @Override
-    protected void setVelocitySetpoint(AngularVelocity mechanismVelocity, int slot) {
-        setControl(requestGetter.getVelocityRequest(mechanismVelocity, slot));
-    }
+  @Override
+  protected void setPositionSetpoint(Angle mechanismPosition) {
+    setPositionSetpoint(mechanismPosition, 2);
+  }
 
-    @Override
-    protected void setPositionSetpoint(Angle mechanismPosition) {
-        setPositionSetpoint(mechanismPosition, 2);
-    }
+  @Override
+  protected void setPositionSetpoint(Angle mechanismPosition, int slot) {
+    setControl(requestGetter.getPositionRequest(mechanismPosition, slot));
+  }
 
-    @Override
-    protected void setPositionSetpoint(Angle mechanismPosition, int slot) {
-        setControl(requestGetter.getPositionRequest(mechanismPosition, slot));
-    }
-
-    @Override
-    public void setCurrentPosition(Angle mechanismPosition) {
-        threadPoolExecutor.submit(() -> {
-            main.setPosition(mechanismPosition);
+  @Override
+  public void setCurrentPosition(Angle mechanismPosition) {
+    threadPoolExecutor.submit(
+        () -> {
+          main.setPosition(mechanismPosition);
         });
-    }
+  }
 
-    @Override
-    public void zeroSensors() {
-        setCurrentPosition(Units.Rotations.of(0.0));
-    }
+  @Override
+  public void zeroSensors() {
+    setCurrentPosition(Units.Rotations.of(0.0));
+  }
 
-    private void setNeutralMode(TalonFX fx, NeutralModeValue neutralMode) {
-        SmartDashboard.putNumber("TALON FX NEUTRAL MODE SET!!", Timer.getFPGATimestamp());
-        threadPoolExecutor.submit(() -> {
-            fx.setNeutralMode(neutralMode);
+  private void setNeutralMode(TalonFX fx, NeutralModeValue neutralMode) {
+    SmartDashboard.putNumber("TALON FX NEUTRAL MODE SET!!", Timer.getFPGATimestamp());
+    threadPoolExecutor.submit(
+        () -> {
+          fx.setNeutralMode(neutralMode);
         });
-    }
+  }
 
-    @Override
-    public void setNeutralBrake(boolean wantsBrake) {
-        NeutralModeValue neutralMode = wantsBrake ? NeutralModeValue.Brake : NeutralModeValue.Coast;
-        config.MotorOutput.NeutralMode = neutralMode;
-        setNeutralMode(main, neutralMode);
-        for (TalonFX talon : followers) {
-            setNeutralMode(talon, neutralMode);
-        }
+  @Override
+  public void setNeutralBrake(boolean wantsBrake) {
+    NeutralModeValue neutralMode = wantsBrake ? NeutralModeValue.Brake : NeutralModeValue.Coast;
+    config.MotorOutput.NeutralMode = neutralMode;
+    setNeutralMode(main, neutralMode);
+    for (TalonFX talon : followers) {
+      setNeutralMode(talon, neutralMode);
     }
+  }
 
-    @Override
-    public void useSoftLimits(boolean enable) {
-        UnaryOperator<TalonFXConfiguration> configChanger = (config) -> {
-            config.SoftwareLimitSwitch.ForwardSoftLimitEnable = enable;
-            config.SoftwareLimitSwitch.ReverseSoftLimitEnable = enable;
-            return config;
+  @Override
+  public void useSoftLimits(boolean enable) {
+    UnaryOperator<TalonFXConfiguration> configChanger =
+        (config) -> {
+          config.SoftwareLimitSwitch.ForwardSoftLimitEnable = enable;
+          config.SoftwareLimitSwitch.ReverseSoftLimitEnable = enable;
+          return config;
         };
 
-        changeMainConfig(configChanger);
+    changeMainConfig(configChanger);
+  }
+
+  @Override
+  public void setSupplyCurrentLimit(Current perMotorLimit) {
+    double amps = perMotorLimit.in(Units.Amps);
+    config.CurrentLimits.SupplyCurrentLimit = amps;
+    config.CurrentLimits.SupplyCurrentLimitEnable = true;
+    followerConfig.CurrentLimits.SupplyCurrentLimit = amps;
+    followerConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+
+    // Only the current limit group is sent, with a 0 timeout so it doesn't block the loop
+    main.getConfigurator().apply(copyLimits(config.CurrentLimits), 0.0);
+    for (TalonFX talon : followers) {
+      talon.getConfigurator().apply(copyLimits(followerConfig.CurrentLimits), 0.0);
+    }
+  }
+
+  private static CurrentLimitsConfigs copyLimits(CurrentLimitsConfigs limits) {
+    CurrentLimitsConfigs copy = new CurrentLimitsConfigs();
+    copy.StatorCurrentLimit = limits.StatorCurrentLimit;
+    copy.StatorCurrentLimitEnable = limits.StatorCurrentLimitEnable;
+    copy.SupplyCurrentLimit = limits.SupplyCurrentLimit;
+    copy.SupplyCurrentLimitEnable = limits.SupplyCurrentLimitEnable;
+    copy.SupplyCurrentLowerLimit = limits.SupplyCurrentLowerLimit;
+    copy.SupplyCurrentLowerTime = limits.SupplyCurrentLowerTime;
+    return copy;
+  }
+
+  @Override
+  public TalonFXConfiguration getMotorIOConfig() {
+    return config;
+  }
+
+  @Override
+  public void disabledPeriodic() {}
+
+  /**
+   * Applies a TalonFXConfiguration to the main motor.
+   *
+   * @param configuration Configuration to apply.
+   */
+  @Override
+  public void setMainConfig(TalonFXConfiguration configuration) {
+    config = configuration;
+    applyConfig(main, config);
+  }
+
+  /**
+   * Changes the currently applied main TalonFXConfiguration and applies the new configuration to
+   * the main motor.
+   *
+   * @param configChanger Mutating operation to apply on the current configuration.
+   */
+  @Override
+  public void changeMainConfig(UnaryOperator<TalonFXConfiguration> configChanger) {
+    setMainConfig(configChanger.apply(config));
+  }
+
+  /**
+   * Applies a TalonFXConfiguration to all follower motors.
+   *
+   * @param configuration Configuration to apply.
+   */
+  public void setFollowerConfig(TalonFXConfiguration configuration) {
+    followerConfig = configuration;
+    for (TalonFX talon : followers) {
+      applyConfig(talon, followerConfig);
+    }
+  }
+
+  /**
+   * Changes the currently applied follower TalonFXConfiguration and applies the new configuration
+   * to all follower motors.
+   *
+   * @param configChanger Mutating operation to apply on the current configuration.
+   */
+  @Override
+  public void changeFollowerConfig(UnaryOperator<TalonFXConfiguration> configChanger) {
+    setFollowerConfig(configChanger.apply(followerConfig));
+  }
+
+  /**
+   * Creates a MotorIOTalonFX from a provided configuration.
+   *
+   * @param config Configuration to create MotorIOTalonFX from.
+   */
+  public MotorIOTalonFX(MotorIOTalonFXConfig config) {
+    super(config.unit, config.time, config.followerIDs.length);
+    requestGetter = config.requestGetter;
+    main = new TalonFX(config.mainID, config.mainBus);
+    setMainConfig(config.mainConfig);
+
+    followers = new TalonFX[config.followerIDs.length];
+    for (int i = 0; i < config.followerIDs.length; i++) {
+      followers[i] = new TalonFX(config.followerIDs[i], config.followerBuses[i]);
+      followers[i].setControl(new Follower(config.mainID, config.followerAlignment[i]));
     }
 
-    @Override
-    public void setSupplyCurrentLimit(Current perMotorLimit) {
-        double amps = perMotorLimit.in(Units.Amps);
-        config.CurrentLimits.SupplyCurrentLimit = amps;
-        config.CurrentLimits.SupplyCurrentLimitEnable = true;
-        followerConfig.CurrentLimits.SupplyCurrentLimit = amps;
-        followerConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+    setFollowerConfig(config.followerConfig);
+    String[] followerBusNames = new String[config.followerIDs.length];
+    for (int i = 0; i < followerBusNames.length; i++) {
+      followerBusNames[i] = config.followerBuses[i].getName();
+    }
+    registerCanDevices(
+        config.mainBus.getName(), config.mainID, config.followerIDs, followerBusNames);
+  }
 
-        // Only the current limit group is sent, with a 0 timeout so it doesn't block the loop
-        main.getConfigurator().apply(copyLimits(config.CurrentLimits), 0.0);
-        for (TalonFX talon : followers) {
-            talon.getConfigurator().apply(copyLimits(followerConfig.CurrentLimits), 0.0);
-        }
+  /**
+   * Configuration for a MotorIOTalonFX. Motion magic control is on slot 0, velocity on slot 1, and
+   * position PID on slot 2.
+   */
+  public static class MotorIOTalonFXConfig {
+    public AngleUnit unit = Units.Rotations;
+    public TimeUnit time = Units.Seconds;
+    public int mainID = -1;
+    public CANBus mainBus = new CANBus("ASSIGN_BUS");
+    public TalonFXConfiguration mainConfig = new TalonFXConfiguration();
+    public int[] followerIDs = new int[0];
+    public CANBus[] followerBuses = new CANBus[0];
+    public TalonFXConfiguration followerConfig = new TalonFXConfiguration();
+
+    public MotorAlignmentValue followerAlignment[] = new MotorAlignmentValue[0];
+    public ControlRequestGetter requestGetter = new ControlRequestGetter();
+  }
+
+  public static class ControlRequestGetter {
+    public ControlRequest getVoltageRequest(Voltage voltage) {
+      return new VoltageOut(voltage.in(Units.Volts)).withEnableFOC(true);
     }
 
-    private static CurrentLimitsConfigs copyLimits(CurrentLimitsConfigs limits) {
-        CurrentLimitsConfigs copy = new CurrentLimitsConfigs();
-        copy.StatorCurrentLimit = limits.StatorCurrentLimit;
-        copy.StatorCurrentLimitEnable = limits.StatorCurrentLimitEnable;
-        copy.SupplyCurrentLimit = limits.SupplyCurrentLimit;
-        copy.SupplyCurrentLimitEnable = limits.SupplyCurrentLimitEnable;
-        copy.SupplyCurrentLowerLimit = limits.SupplyCurrentLowerLimit;
-        copy.SupplyCurrentLowerTime = limits.SupplyCurrentLowerTime;
-        return copy;
+    public ControlRequest getDutyCycleRequest(Dimensionless percent) {
+      return new DutyCycleOut(percent.in(Units.Percent));
     }
 
-    @Override
-    public TalonFXConfiguration getMotorIOConfig() {
-        return config;
+    public ControlRequest getMotionMagicRequest(Angle mechanismPosition, int slot) {
+      return new MotionMagicExpoVoltage(mechanismPosition)
+          .withSlot(slot)
+          .withEnableFOC(true)
+          .withUpdateFreqHz(Hertz.of(1000));
     }
 
-    @Override
-    public void disabledPeriodic() {}
-
-    /**
-     * Applies a TalonFXConfiguration to the main motor.
-     *
-     * @param configuration Configuration to apply.
-     */
-    @Override
-    public void setMainConfig(TalonFXConfiguration configuration) {
-        config = configuration;
-        applyConfig(main, config);
+    public ControlRequest getVelocityRequest(AngularVelocity mechanismVelocity, int slot) {
+      return new MotionMagicVelocityVoltage(mechanismVelocity)
+          .withUpdateFreqHz(Hertz.of(1000.0))
+          .withEnableFOC(true)
+          .withSlot(slot);
     }
 
-    /**
-     * Changes the currently applied main TalonFXConfiguration and applies the new configuration to the main motor.
-     *
-     * @param configChanger Mutating operation to apply on the current configuration.
-     */
-    @Override
-    public void changeMainConfig(UnaryOperator<TalonFXConfiguration> configChanger) {
-        setMainConfig(configChanger.apply(config));
+    public ControlRequest getPositionRequest(Angle mechanismPosition, int slot) {
+      return new PositionVoltage(mechanismPosition).withSlot(slot).withEnableFOC(true);
     }
+  }
 
-    /**
-     * Applies a TalonFXConfiguration to all follower motors.
-     *
-     * @param configuration Configuration to apply.
-     */
-    public void setFollowerConfig(TalonFXConfiguration configuration) {
-        followerConfig = configuration;
-        for (TalonFX talon : followers) {
-            applyConfig(talon, followerConfig);
-        }
-    }
+  @Override
+  public boolean getConfigFailed() {
+    return configFailed;
+  }
 
-    /**
-     * Changes the currently applied follower TalonFXConfiguration and applies the new configuration to all follower motors.
-     *
-     * @param configChanger Mutating operation to apply on the current configuration.
-     */
-    @Override
-    public void changeFollowerConfig(UnaryOperator<TalonFXConfiguration> configChanger) {
-        setFollowerConfig(configChanger.apply(followerConfig));
-    }
-
-    /**
-     * Creates a MotorIOTalonFX from a provided configuration.
-     *
-     * @param config Configuration to create MotorIOTalonFX from.
-     */
-    public MotorIOTalonFX(MotorIOTalonFXConfig config) {
-        super(config.unit, config.time, config.followerIDs.length);
-        requestGetter = config.requestGetter;
-        main = new TalonFX(config.mainID, config.mainBus);
-        setMainConfig(config.mainConfig);
-
-        followers = new TalonFX[config.followerIDs.length];
-        for (int i = 0; i < config.followerIDs.length; i++) {
-            followers[i] = new TalonFX(config.followerIDs[i], config.followerBuses[i]);
-            followers[i].setControl(new Follower(config.mainID, config.followerAlignment[i]));
-        }
-
-        setFollowerConfig(config.followerConfig);
-    }
-
-    /**
-     * Configuration for a MotorIOTalonFX. Motion magic control is on slot 0, velocity on slot 1, and position PID on slot 2.
-     */
-    public static class MotorIOTalonFXConfig {
-        public AngleUnit unit = Units.Rotations;
-        public TimeUnit time = Units.Seconds;
-        public int mainID = -1;
-        public CANBus mainBus = new CANBus("ASSIGN_BUS");
-        public TalonFXConfiguration mainConfig = new TalonFXConfiguration();
-        public int[] followerIDs = new int[0];
-        public CANBus[] followerBuses = new CANBus[0];
-        public TalonFXConfiguration followerConfig = new TalonFXConfiguration();
-
-        public MotorAlignmentValue followerAlignment[] = new MotorAlignmentValue[0];
-        public ControlRequestGetter requestGetter = new ControlRequestGetter();
-    }
-
-    public static class ControlRequestGetter {
-        public ControlRequest getVoltageRequest(Voltage voltage) {
-            return new VoltageOut(voltage.in(Units.Volts)).withEnableFOC(true);
-        }
-
-        public ControlRequest getDutyCycleRequest(Dimensionless percent) {
-            return new DutyCycleOut(percent.in(Units.Percent));
-        }
-
-        public ControlRequest getMotionMagicRequest(Angle mechanismPosition, int slot) {
-            return new MotionMagicExpoVoltage(mechanismPosition)
-                    .withSlot(slot)
-                    .withEnableFOC(true)
-                    .withUpdateFreqHz(Hertz.of(1000));
-        }
-
-        public ControlRequest getVelocityRequest(AngularVelocity mechanismVelocity, int slot) {
-            return new MotionMagicVelocityVoltage(mechanismVelocity)
-                    .withUpdateFreqHz(Hertz.of(1000.0))
-                    .withEnableFOC(true)
-                    .withSlot(slot);
-        }
-
-        public ControlRequest getPositionRequest(Angle mechanismPosition, int slot) {
-            return new PositionVoltage(mechanismPosition).withSlot(slot).withEnableFOC(true);
-        }
-    }
-
-    @Override
-    public boolean getConfigFailed() {
-        return configFailed;
-    }
-
-    public TalonFX getMain() {
-        return main;
-    }
+  public TalonFX getMain() {
+    return main;
+  }
 }

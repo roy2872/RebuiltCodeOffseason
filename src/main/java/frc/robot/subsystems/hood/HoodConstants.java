@@ -4,15 +4,14 @@ import static edu.wpi.first.units.Units.Degrees;
 import static edu.wpi.first.units.Units.DegreesPerSecond;
 import static edu.wpi.first.units.Units.DegreesPerSecondPerSecond;
 import static edu.wpi.first.units.Units.RPM;
-import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
 import static edu.wpi.first.units.Units.Rotations;
+import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
 import static edu.wpi.first.units.Units.Seconds;
 import static edu.wpi.first.units.Units.Volts;
 
 import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
-
 import edu.wpi.first.math.controller.ArmFeedforward;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.system.plant.DCMotor;
@@ -24,14 +23,14 @@ import edu.wpi.first.units.measure.Time;
 import edu.wpi.first.units.measure.Voltage;
 import frc.lib.bases.ServoMotorSubsystem.ServoHomingConfig;
 import frc.lib.io.MotorIOSparkMax;
-import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.io.MotorIOSparkMax.MotorIOSparkMaxConfig;
+import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.sim.ServoMechanismSim;
 import frc.lib.sim.ServoMechanismSim.ServoMechanismSimConstants;
-import frc.lib.visualization.VisualizedJoint;
 import frc.lib.util.ControlGains.PidGains;
+import frc.lib.visualization.VisualizedJoint;
 import frc.robot.Constants;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 
 public class HoodConstants {
 
@@ -46,13 +45,17 @@ public class HoodConstants {
   // Motion profile. A NEO 550 (~11000 RPM free) through the gearing tops out near 245 deg/s at the
   // hood, so cruise at ~70% of that and reach it in 0.1 s. A full 6-36 deg move takes ~0.28 s.
   public static final AngularVelocity HOOD_CRUISE_VELOCITY = DegreesPerSecond.of(170.0);
-  public static final AngularAcceleration HOOD_MAX_ACCELERATION = DegreesPerSecondPerSecond.of(1700.0);
+  public static final AngularAcceleration HOOD_MAX_ACCELERATION =
+      DegreesPerSecondPerSecond.of(1700.0);
 
   // 3D visualization. Points are in the robot frame (meters, origin on the floor at robot center)
   // with the hood at HOOD_STARTING_ANGLE, which must be the pose the hood is exported in from CAD.
-  public static final Translation3d VISUALIZATION_PIVOT = new Translation3d(-0.235, 0.0, 0.533); // Hood axle, at the back-bottom of the hood
-  public static final Translation3d VISUALIZATION_TIP = new Translation3d(-0.04, 0.0, 0.55); // TODO: measure from CAD (sim side view only)
-  // Positive rotation about +Y tips the front down. TODO: flip to Y_AXIS.unaryMinus() if the model moves the wrong way
+  public static final Translation3d VISUALIZATION_PIVOT =
+      new Translation3d(-0.235, 0.0, 0.533); // Hood axle, at the back-bottom of the hood
+  public static final Translation3d VISUALIZATION_TIP =
+      new Translation3d(-0.04, 0.0, 0.55); // TODO: measure from CAD (sim side view only)
+  // Positive rotation about +Y tips the front down. TODO: flip to Y_AXIS.unaryMinus() if the model
+  // moves the wrong way
   public static final Translation3d VISUALIZATION_AXIS = VisualizedJoint.Y_AXIS;
   // The CAD hood pose is this far above the real stowed pose, so the model is turned down by it
   public static final Angle VISUALIZATION_ZERO_OFFSET = Degrees.of(30.0);
@@ -74,36 +77,41 @@ public class HoodConstants {
   protected static final PidGains HOOD_PID =
       switch (Constants.currentMode) {
         case REAL, REPLAY -> new PidGains(1.5, 0.0, 0.2);
-        case SIM -> new PidGains(30.0, 0.0, 0.0); // Error is in hood rotations, so this needs to be large
+        case SIM ->
+            new PidGains(30.0, 0.0, 0.0); // Error is in hood rotations, so this needs to be large
       };
 
-  /**
-   * Generates the configuration for the Spark Max hardware controller.
-   */
+  /** Generates the configuration for the Spark Max hardware controller. */
   public static SparkMaxConfig getSparkConfig() {
     SparkMaxConfig config = new SparkMaxConfig();
 
-    config
-        .idleMode(IdleMode.kCoast)
-        .smartCurrentLimit(10)
-        .secondaryCurrentLimit(20)
-        .inverted(true);
+    config.idleMode(IdleMode.kCoast).smartCurrentLimit(10).secondaryCurrentLimit(20).inverted(true);
 
-    config.encoder
+    config
+        .encoder
         .positionConversionFactor(GEAR_RATIO) // Encodes directly to rotations at the mechanism
         .velocityConversionFactor(GEAR_RATIO);
 
-    config.closedLoop
-        .pid(HOOD_PID.kP, HOOD_PID.kI, HOOD_PID.kD, ClosedLoopSlot.kSlot0) // MAXMotion (e.g. STOWED)
-        .pid(HOOD_PID.kP, HOOD_PID.kI, HOOD_PID.kD, ClosedLoopSlot.kSlot2); // Plain position setpoints
+    config
+        .closedLoop
+        .pid(
+            HOOD_PID.kP, HOOD_PID.kI, HOOD_PID.kD, ClosedLoopSlot.kSlot0) // MAXMotion (e.g. STOWED)
+        .pid(
+            HOOD_PID.kP,
+            HOOD_PID.kI,
+            HOOD_PID.kD,
+            ClosedLoopSlot.kSlot2); // Plain position setpoints
 
-    config.closedLoop.maxMotion
+    config
+        .closedLoop
+        .maxMotion
         // MAXMotion units follow the velocity conversion factor: hood RPM and hood RPM per second
         .cruiseVelocity(HOOD_CRUISE_VELOCITY.in(RPM))
         .maxAcceleration(HOOD_MAX_ACCELERATION.in(RotationsPerSecondPerSecond) * 60.0)
         .allowedProfileError(20);
 
-    config.softLimit
+    config
+        .softLimit
         .forwardSoftLimitEnabled(false)
         .forwardSoftLimit(HOOD_MAX_ANGLE.in(Rotations))
         .reverseSoftLimitEnabled(false)
@@ -112,9 +120,7 @@ public class HoodConstants {
     return config;
   }
 
-  /**
-   * Builds the MotorIOSparkMaxConfig structure for hardware IO construction.
-   */
+  /** Builds the MotorIOSparkMaxConfig structure for hardware IO construction. */
   public static MotorIOSparkMaxConfig getIOConfig() {
     MotorIOSparkMaxConfig ioConfig = new MotorIOSparkMaxConfig();
     ioConfig.mainID = HOOD_MOTOR_ID;
@@ -123,15 +129,11 @@ public class HoodConstants {
     return ioConfig;
   }
 
-  /**
-   * Factory method to instantiate the motor IO instance used directly by Hood.java.
-   */
+  /** Factory method to instantiate the motor IO instance used directly by Hood.java. */
   public static MotorIOSparkMax getMotorIO() {
     // Replay uses the real IO too: its inputs are overwritten from the log
-    if (Constants.currentMode != Constants.Mode.SIM)
-      return new MotorIOSparkMax(getIOConfig());
-    else
-      return new MotorIOSparkMaxSim(getIOConfig(), new ServoMechanismSim(getSimConstants()));
+    if (Constants.currentMode != Constants.Mode.SIM) return new MotorIOSparkMax(getIOConfig());
+    else return new MotorIOSparkMaxSim(getIOConfig(), new ServoMechanismSim(getSimConstants()));
   }
 
   public static ServoMechanismSimConstants getSimConstants() {
@@ -146,12 +148,12 @@ public class HoodConstants {
     return config;
   }
 
-  	public static ServoHomingConfig getServoConfig() {
-		  ServoHomingConfig servoConfig = new ServoHomingConfig();
-		  servoConfig.kHomingTimeout = Units.Seconds.of(0.5);
-		  servoConfig.kHomingVoltage = Units.Volts.of(-1.5); // includes direction
-		  servoConfig.kSetHomedVelocity = Units.DegreesPerSecond.of(5.0);
-		  servoConfig.kHomePosition = HOOD_MIN_ANGLE;
-		return servoConfig;
-	}
+  public static ServoHomingConfig getServoConfig() {
+    ServoHomingConfig servoConfig = new ServoHomingConfig();
+    servoConfig.kHomingTimeout = Units.Seconds.of(0.5);
+    servoConfig.kHomingVoltage = Units.Volts.of(-1.5); // includes direction
+    servoConfig.kSetHomedVelocity = Units.DegreesPerSecond.of(5.0);
+    servoConfig.kHomePosition = HOOD_MIN_ANGLE;
+    return servoConfig;
+  }
 }

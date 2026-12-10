@@ -63,7 +63,9 @@ public final class MotorSubsystemJoints {
    * @param distancePerRotation Distance traveled per reported rotation.
    * @return Supplier of the joint extension.
    */
-  public static Supplier<Distance> distance(Supplier<Angle> position, Angle zero, Distance distancePerRotation) {
-    return () -> Meters.of(position.get().minus(zero).in(Rotations) * distancePerRotation.in(Meters));
+  public static Supplier<Distance> distance(
+      Supplier<Angle> position, Angle zero, Distance distancePerRotation) {
+    return () ->
+        Meters.of(position.get().minus(zero).in(Rotations) * distancePerRotation.in(Meters));
   }
 }

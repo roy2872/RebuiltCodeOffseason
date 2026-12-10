@@ -16,22 +16,22 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.Distance;
-import edu.wpi.first.units.measure.Voltage;
 import frc.lib.bases.ServoMotorSubsystem.ServoHomingConfig;
 import frc.lib.bases.ServoMotorSubsystem.StallProtectionConfig;
 import frc.lib.io.MotorIOSparkMax;
-import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.io.MotorIOSparkMax.MotorIOSparkMaxConfig;
+import frc.lib.io.MotorIOSparkMaxSim;
 import frc.lib.sim.ServoMechanismSim;
 import frc.lib.sim.ServoMechanismSim.ServoMechanismSimConstants;
 import frc.lib.util.ControlGains.PidGains;
 import frc.robot.Constants;
-import frc.robot.Ports;
+import frc.robot.canbus.Ports;
 
 public class IntakeDeployConstants {
 
   // Absolute encoder zero offset (in mechanism rotations or degrees depending on factor)
-  // public static final double ABSOLUTE_ENCODER_OFFSET = 0.0; // TODO: Measure with deploy at hard stop/stowed
+  // public static final double ABSOLUTE_ENCODER_OFFSET = 0.0; // TODO: Measure with deploy at hard
+  // stop/stowed
   // public static final boolean ABSOLUTE_ENCODER_INVERTED = false;
 
   // Strong-typed angle, voltage, and time units
@@ -41,20 +41,25 @@ public class IntakeDeployConstants {
   public static final Angle INTAKE_ANGLE_TOLERANCE = Rotations.of(0.1);
 
   // Soft limits sit just inside the mechanical stops, past the setpoints so they never block them.
-  // They are encoder based, so they only help while the zero is right; stall protection covers drift.
-  public static final Angle INTAKE_FORWARD_SOFT_LIMIT = Rotations.of(19.7); // TODO: just short of the forward stop
+  // They are encoder based, so they only help while the zero is right; stall protection covers
+  // drift.
+  public static final Angle INTAKE_FORWARD_SOFT_LIMIT =
+      Rotations.of(19.7); // TODO: just short of the forward stop
   public static final Angle INTAKE_REVERSE_SOFT_LIMIT = Rotations.of(-0.2);
 
   // 3D visualization. Points are in the robot frame (meters, origin on the floor at robot center)
   // with the intake stowed, which must be the pose the intake is exported in from CAD.
   // Slide travel from stowed to deployed: forward and slightly down along the slope
   public static final Translation3d VISUALIZATION_TRAVEL = new Translation3d(0.26, 0.0, -0.062);
-  public static final Distance VISUALIZATION_DEPLOYED_EXTENSION = Meters.of(VISUALIZATION_TRAVEL.getNorm());
+  public static final Distance VISUALIZATION_DEPLOYED_EXTENSION =
+      Meters.of(VISUALIZATION_TRAVEL.getNorm());
   public static final Distance VISUALIZATION_EXTENSION_PER_ROTATION =
       VISUALIZATION_DEPLOYED_EXTENSION.div(INTAKE_DEPLOYED_ANGLE.in(Rotations));
   public static final Translation3d VISUALIZATION_DIRECTION = VISUALIZATION_TRAVEL;
-  public static final Translation3d VISUALIZATION_BASE = new Translation3d(0.25, 0.0, 0.15); // TODO: measure from CAD (sim side view only)
-  public static final Translation3d VISUALIZATION_TIP = new Translation3d(0.40, 0.0, 0.15); // TODO: measure from CAD (sim side view only)
+  public static final Translation3d VISUALIZATION_BASE =
+      new Translation3d(0.25, 0.0, 0.15); // TODO: measure from CAD (sim side view only)
+  public static final Translation3d VISUALIZATION_TIP =
+      new Translation3d(0.40, 0.0, 0.15); // TODO: measure from CAD (sim side view only)
 
   public static final int INTAKE_MOTOR_ID = Ports.INTAKE_DEPLOY.id;
 
@@ -73,9 +78,7 @@ public class IntakeDeployConstants {
         case SIM -> new PidGains(0.1, 0.0, 0.0);
       };
 
-  /**
-   * Generates the configuration for the Spark Max hardware controller.
-   */
+  /** Generates the configuration for the Spark Max hardware controller. */
   public static SparkMaxConfig getSparkConfig() {
     SparkMaxConfig config = new SparkMaxConfig();
 
@@ -87,26 +90,26 @@ public class IntakeDeployConstants {
 
     // // 1. Configure Absolute Encoder Settings
     // config.absoluteEncoder
-    //     .positionConversionFactor(360.0) // Convert native rotations (0.0 to 1.0) directly to degrees
+    //     .positionConversionFactor(360.0) // Convert native rotations (0.0 to 1.0) directly to
+    // degrees
     //     .velocityConversionFactor(360.0 / 60.0) // RPM to Degrees per second
     //     .zeroOffset(ABSOLUTE_ENCODER_OFFSET)
     //     .inverted(ABSOLUTE_ENCODER_INVERTED);
 
     // 2. Direct Closed-Loop Control to use the Absolute Encoder
-    config.closedLoop
+    config
+        .closedLoop
         .feedbackSensor(FeedbackSensor.kPrimaryEncoder) // Overrides default internal motor encoder
         .pid(INTAKE_PID.kP, INTAKE_PID.kI, INTAKE_PID.kD, ClosedLoopSlot.kSlot0)
         .pid(INTAKE_PID.kP, INTAKE_PID.kI, INTAKE_PID.kD, ClosedLoopSlot.kSlot1)
         .pid(INTAKE_PID.kP, INTAKE_PID.kI, INTAKE_PID.kD, ClosedLoopSlot.kSlot2)
         .pid(INTAKE_PID.kP, INTAKE_PID.kI, INTAKE_PID.kD, ClosedLoopSlot.kSlot3);
 
-    config.closedLoop.maxMotion
-        .cruiseVelocity(7000)
-        .maxAcceleration(6000)
-        .allowedProfileError(20);
+    config.closedLoop.maxMotion.cruiseVelocity(7000).maxAcceleration(6000).allowedProfileError(20);
 
     // Encoder units are rotations (no conversion factor). Homing and force homing turn these off.
-    config.softLimit
+    config
+        .softLimit
         .forwardSoftLimitEnabled(true)
         .forwardSoftLimit(INTAKE_FORWARD_SOFT_LIMIT.in(Rotations))
         .reverseSoftLimitEnabled(true)
@@ -125,10 +128,8 @@ public class IntakeDeployConstants {
 
   public static MotorIOSparkMax getMotorIO() {
     // Replay uses the real IO too: its inputs are overwritten from the log
-    if (Constants.currentMode != Constants.Mode.SIM)
-      return new MotorIOSparkMax(getIOConfig());
-    else 
-      return new MotorIOSparkMaxSim(getIOConfig(), new ServoMechanismSim(getSimConstants()));
+    if (Constants.currentMode != Constants.Mode.SIM) return new MotorIOSparkMax(getIOConfig());
+    else return new MotorIOSparkMaxSim(getIOConfig(), new ServoMechanismSim(getSimConstants()));
   }
 
   public static ServoMechanismSimConstants getSimConstants() {
@@ -136,7 +137,8 @@ public class IntakeDeployConstants {
     config.gearing = GEAR_RATIO;
     config.maxAngle = INTAKE_DEPLOYED_ANGLE;
     config.minAngle = INTAKE_STOWED_ANGLE;
-    config.momentOfInertia = 0.0005; // Sim only. Measured at the motor (gearing 1), so it must be small
+    config.momentOfInertia =
+        0.0005; // Sim only. Measured at the motor (gearing 1), so it must be small
     config.motor = DCMotor.getNEO(1);
     config.simulateGravity = false;
     config.startingAngle = INTAKE_STOWED_ANGLE;

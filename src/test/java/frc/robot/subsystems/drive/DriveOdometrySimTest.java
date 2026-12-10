@@ -29,7 +29,8 @@ class DriveOdometrySimTest {
 
   @Test
   void odometryFollowsTheSimulatedRobotWhileDrivingAndTurning() {
-    // Open floor in the neutral zone, so the robot doesn't hit a field element while its wheels spin
+    // Open floor in the neutral zone, so the robot doesn't hit a field element while its wheels
+    // spin
     Pose2d start = new Pose2d(6.0, 2.0, Rotation2d.kZero);
     Drive.mInstance.driveSimulation.setSimulationWorldPose(start);
     RobotState.mInstance.resetPose(start);
@@ -46,7 +47,10 @@ class DriveOdometrySimTest {
     double error = truth.getTranslation().getDistance(odometry.getTranslation());
     assertTrue(error < 0.1, "odometry is " + error + " m from the true pose");
     assertEquals(
-        truth.getRotation().getDegrees(), odometry.getRotation().getDegrees(), 3.0, "heading drifted");
+        truth.getRotation().getDegrees(),
+        odometry.getRotation().getDegrees(),
+        3.0,
+        "heading drifted");
   }
 
   private static void step() {

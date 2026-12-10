@@ -13,9 +13,16 @@ public class VisionConstants {
   // uses it for the crop controller and to place the simulated camera.
   public static Transform3d robotToBLcamera =
       new Transform3d(
-          -0.285, 0.32, 0.15, new Rotation3d(0.0, -25 * Math.PI / 180, -60 * Math.PI / 180 + Math.PI));
+          -0.285,
+          0.32,
+          0.15,
+          new Rotation3d(0.0, -25 * Math.PI / 180, -60 * Math.PI / 180 + Math.PI));
   public static Transform3d robotToBRcamera =
-      new Transform3d(-0.285, -0.32, 0.2, new Rotation3d(0.0, -25 * Math.PI / 180, 60 * Math.PI / 180 + Math.PI));
+      new Transform3d(
+          -0.285,
+          -0.32,
+          0.2,
+          new Rotation3d(0.0, -25 * Math.PI / 180, 60 * Math.PI / 180 + Math.PI));
 
   // TODO: measure. From the note below: 0.266 m back, 0.47 m up, centered. Pitch assumed to be
   // 25 deg up (65 deg from vertical) and facing forward; must match the Limelight web UI.
@@ -33,8 +40,8 @@ public class VisionConstants {
         1.0, // Camera 0
         1.0 // Camera 1
       };
-// limelight: 65 pitch, 0.47 m z, 0.266 m backwards in x, 0 y
-      public static final double ON_EDGE_THRESHOLD = 0.92;
+  // limelight: 65 pitch, 0.47 m z, 0.266 m backwards in x, 0 y
+  public static final double ON_EDGE_THRESHOLD = 0.92;
 
   /**
    * Limelights: use MegaTag2 (gyro heading + tags) for translation while enabled, and MegaTag1 only
@@ -44,8 +51,8 @@ public class VisionConstants {
 
   /**
    * Let multi-tag solves correct the heading (MegaTag1 only while disabled). Off until the camera
-   * mounting transform is measured: a wrong mount yaw would turn straight into a heading error. Check
-   * it against the logged Roi/LimelightCameraPoseRobotSpace first.
+   * mounting transform is measured: a wrong mount yaw would turn straight into a heading error.
+   * Check it against the logged Roi/LimelightCameraPoseRobotSpace first.
    */
   public static final boolean useVisionHeading = false;
 

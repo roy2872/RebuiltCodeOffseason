@@ -1,21 +1,23 @@
 package frc.lib.io;
 
-import edu.wpi.first.units.Unit;
 import edu.wpi.first.units.AngleUnit;
 import edu.wpi.first.units.AngularVelocityUnit;
 import edu.wpi.first.units.BaseUnits;
 import edu.wpi.first.units.DimensionlessUnit;
 import edu.wpi.first.units.TimeUnit;
+import edu.wpi.first.units.Unit;
 import edu.wpi.first.units.Units;
 import edu.wpi.first.units.VoltageUnit;
 import edu.wpi.first.units.measure.*;
+import frc.lib.can.CanDeviceRegistry;
 import java.util.function.UnaryOperator;
 import org.littletonrobotics.junction.AutoLog;
 import org.littletonrobotics.junction.Logger;
 
 /**
- * Abstract class used to control a main motor and any number of followers for a mechanism.
- * * @param <C> The configuration object type specific to the motor controller vendor (e.g., TalonFXConfiguration or SparkMaxConfig).
+ * Abstract class used to control a main motor and any number of followers for a mechanism. * @param
+ * <C> The configuration object type specific to the motor controller vendor (e.g.,
+ * TalonFXConfiguration or SparkMaxConfig).
  */
 public abstract class MotorIO<C> {
   public final AngleUnit unitType;
@@ -26,9 +28,7 @@ public abstract class MotorIO<C> {
   private Setpoint<?> setpoint = Setpoint.withNeutralSetpoint();
   private boolean enabled = true;
 
-  /**
-   * Updates MotorIO's inputs with values from the motor.
-   */
+  /** Updates MotorIO's inputs with values from the motor. */
   public abstract void updateInputs();
 
   /**
@@ -38,9 +38,7 @@ public abstract class MotorIO<C> {
    */
   public abstract void setCurrentPosition(Angle mechanismPosition);
 
-  /**
-   * Set's the mechanism's current location as zero.
-   */
+  /** Set's the mechanism's current location as zero. */
   public abstract void zeroSensors();
 
   /**
@@ -50,14 +48,10 @@ public abstract class MotorIO<C> {
    */
   public abstract void setNeutralBrake(boolean wantsBrake);
 
-  /**
-   * Gets the active device configurations tracker.
-   */
+  /** Gets the active device configurations tracker. */
   public abstract C getMotorIOConfig();
 
-  /**
-   * Gets whether or not the config is applied successfully to the motor
-   */
+  /** Gets whether or not the config is applied successfully to the motor */
   public abstract boolean getConfigFailed();
 
   /**
@@ -67,9 +61,7 @@ public abstract class MotorIO<C> {
    */
   public abstract void useSoftLimits(boolean enable);
 
-  /**
-   * Sets the motor to be idle. Should not be called directly, only applied through Setpoints.
-   */
+  /** Sets the motor to be idle. Should not be called directly, only applied through Setpoints. */
   protected abstract void setNeutralSetpoint();
 
   /**
@@ -78,14 +70,16 @@ public abstract class MotorIO<C> {
   protected abstract void setCoastSetpoint();
 
   /**
-   * Sets the motor to run at at given voltage. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to run at at given voltage. Should not be called directly, only applied through
+   * Setpoints.
    *
    * @param voltage Voltage to run at.
    */
   protected abstract void setVoltageSetpoint(Voltage voltage);
 
   /**
-   * Sets the motor to use motion magic/smart motion control to go to a given position. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to use motion magic/smart motion control to go to a given position. Should not
+   * be called directly, only applied through Setpoints.
    *
    * @param mechanismPosition Mechanism position to go to.
    * @param slot The PID slot to assign
@@ -93,14 +87,16 @@ public abstract class MotorIO<C> {
   protected abstract void setMotionMagicSetpoint(Angle mechanismPosition, int slot);
 
   /**
-   * Sets the motor to use motion magic/smart motion control to go to a given position. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to use motion magic/smart motion control to go to a given position. Should not
+   * be called directly, only applied through Setpoints.
    *
    * @param mechanismPosition Mechanism position to go to.
    */
   protected abstract void setMotionMagicSetpoint(Angle mechanismPosition);
 
   /**
-   * Sets the motor to go to a given velocity. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to go to a given velocity. Should not be called directly, only applied through
+   * Setpoints.
    *
    * @param mechanismVelocity Mechanism velocity to go to.
    * @param slot The PID slot to assign
@@ -108,7 +104,8 @@ public abstract class MotorIO<C> {
   protected abstract void setVelocitySetpoint(AngularVelocity mechanismVelocity, int slot);
 
   /**
-   * Sets the motor to go to a given velocity. Should not be called directly, only applied through Setpoints. DEFAULTS TO SLOT 1
+   * Sets the motor to go to a given velocity. Should not be called directly, only applied through
+   * Setpoints. DEFAULTS TO SLOT 1
    *
    * @param mechanismVelocity Mechanism velocity to go to.
    */
@@ -126,22 +123,22 @@ public abstract class MotorIO<C> {
     setVelocitySetpoint(mechanismVelocity, slot);
   }
 
-  /**
-   * Same as {@link #setMotionMagicVelocitySetpoint(AngularVelocity, int)}. DEFAULTS TO SLOT 1
-   */
+  /** Same as {@link #setMotionMagicVelocitySetpoint(AngularVelocity, int)}. DEFAULTS TO SLOT 1 */
   protected void setMotionMagicVelocitySetpoint(AngularVelocity mechanismVelocity) {
     setMotionMagicVelocitySetpoint(mechanismVelocity, 1);
   }
 
   /**
-   * Sets the motor to run at a percentage of it's max voltage. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to run at a percentage of it's max voltage. Should not be called directly, only
+   * applied through Setpoints.
    *
    * @param percent Percentage of max voltage to run at.
    */
   protected abstract void setDutyCycleSetpoint(Dimensionless percent);
 
   /**
-   * Sets the motor to use PID control to go to a given position. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to use PID control to go to a given position. Should not be called directly,
+   * only applied through Setpoints.
    *
    * @param mechanismPosition Mechanism position to go to.
    * @param slot The PID slot to assign
@@ -149,15 +146,16 @@ public abstract class MotorIO<C> {
   protected abstract void setPositionSetpoint(Angle mechanismPosition, int slot);
 
   /**
-   * Sets the motor to use PID control to go to a given position. Should not be called directly, only applied through Setpoints.
+   * Sets the motor to use PID control to go to a given position. Should not be called directly,
+   * only applied through Setpoints.
    *
    * @param mechanismPosition Mechanism position to go to.
    */
   protected abstract void setPositionSetpoint(Angle mechanismPosition);
 
   /**
-   * Changes the current limit of the main motor and all followers at runtime, without touching
-   * any other configuration (PID gains etc.). Used by the PowerManager, so it must be cheap and
+   * Changes the current limit of the main motor and all followers at runtime, without touching any
+   * other configuration (PID gains etc.). Used by the PowerManager, so it must be cheap and
    * non-blocking.
    *
    * @param perMotorLimit Limit for each motor.
@@ -195,7 +193,7 @@ public abstract class MotorIO<C> {
    *
    * @param setpointToApply
    */
-@SuppressWarnings("unchecked")
+  @SuppressWarnings("unchecked")
   public final void applySetpoint(Setpoint<C> setpointToApply) {
     setpoint = setpointToApply;
     if (enabled) {
@@ -250,7 +248,27 @@ public abstract class MotorIO<C> {
     followerInputs = new InputsAutoLogged[numFollowers];
 
     for (int i = 0; i < numFollowers; i++) {
-        followerInputs[i] = new InputsAutoLogged();
+      followerInputs[i] = new InputsAutoLogged();
+    }
+  }
+
+  /**
+   * Tells the CAN health monitor where to read whether these motors are connected. Call from the
+   * constructor of IOs on CAN.
+   *
+   * @param bus CAN bus name, as Phoenix names it ("rio" for the roboRIO's bus).
+   * @param mainID CAN ID of the main motor.
+   * @param followerIDs CAN IDs of the followers, in the same order as the follower inputs.
+   * @param followerBuses CAN bus of each follower, or null when they share the main's bus.
+   */
+  protected final void registerCanDevices(
+      String bus, int mainID, int[] followerIDs, String[] followerBuses) {
+    CanDeviceRegistry.register(bus, mainID, () -> inputs.connected);
+    for (int i = 0; i < followerIDs.length; i++) {
+      InputsAutoLogged followerInput = followerInputs[i];
+      String followerBus =
+          followerBuses != null && i < followerBuses.length ? followerBuses[i] : bus;
+      CanDeviceRegistry.register(followerBus, followerIDs[i], () -> followerInput.connected);
     }
   }
 
@@ -384,6 +402,9 @@ public abstract class MotorIO<C> {
 
   @AutoLog
   public static class Inputs {
+    /** Whether the motor controller answered on CAN this loop. Read by the CAN health monitor. */
+    public boolean connected = true;
+
     public AngularVelocity velocity = BaseUnits.AngleUnit.of(0.0).per(Units.Second);
     public Angle position = BaseUnits.AngleUnit.of(0.0);
     public Current statorCurrent = BaseUnits.CurrentUnit.of(0.0);
@@ -391,7 +412,8 @@ public abstract class MotorIO<C> {
     public Voltage motorVoltage = BaseUnits.VoltageUnit.of(0.0);
     public Voltage pidVoltage = BaseUnits.VoltageUnit.of(0.0);
     public Temperature motorTemperature = BaseUnits.TemperatureUnit.of(0.0);
-    public AngularAcceleration acceleration = BaseUnits.AngleUnit.of(0.0).per(Units.Seconds).per(Units.Seconds);
+    public AngularAcceleration acceleration =
+        BaseUnits.AngleUnit.of(0.0).per(Units.Seconds).per(Units.Seconds);
   }
 
   public enum Mode {
@@ -432,28 +454,28 @@ public abstract class MotorIO<C> {
     }
   }
 
-  /**
-   * Setpoint bound to a specific hardware configuration track.
-   */
+  /** Setpoint bound to a specific hardware configuration track. */
   public static class Setpoint<C> {
 
     @SuppressWarnings("rawtypes")
-    public static final Setpoint COAST = new Setpoint<>(
-        io -> {
-          io.setCoastSetpoint();
-          return io;
-        },
-        Mode.IDLE,
-        0.0);
+    public static final Setpoint COAST =
+        new Setpoint<>(
+            io -> {
+              io.setCoastSetpoint();
+              return io;
+            },
+            Mode.IDLE,
+            0.0);
 
     @SuppressWarnings("rawtypes")
-    public static final Setpoint NEUTRAL = new Setpoint<>(
-        io -> {
-          io.setNeutralSetpoint();
-          return io;
-        },
-        Mode.IDLE,
-        0);
+    public static final Setpoint NEUTRAL =
+        new Setpoint<>(
+            io -> {
+              io.setNeutralSetpoint();
+              return io;
+            },
+            Mode.IDLE,
+            0);
 
     private final UnaryOperator<MotorIO<C>> applier;
     public final Mode mode;
@@ -466,97 +488,112 @@ public abstract class MotorIO<C> {
     }
 
     @SuppressWarnings("unchecked")
-    public static <C> Setpoint<C> withCustomSetpoint(UnaryOperator<MotorIO<C>> applier, Mode mode, double baseUnits) {
+    public static <C> Setpoint<C> withCustomSetpoint(
+        UnaryOperator<MotorIO<C>> applier, Mode mode, double baseUnits) {
       return new Setpoint<>(applier, mode, baseUnits);
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withMotionMagicSetpoint(Angle motionMagicSetpoint) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setMotionMagicSetpoint(motionMagicSetpoint);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setMotionMagicSetpoint(motionMagicSetpoint);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.MOTIONMAGIC, motionMagicSetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withPositionSetpoint(Angle positionSetpoint) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setPositionSetpoint(positionSetpoint);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setPositionSetpoint(positionSetpoint);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.POSITIONPID, positionSetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withVelocitySetpoint(AngularVelocity velocitySetpoint) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setVelocitySetpoint(velocitySetpoint);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setVelocitySetpoint(velocitySetpoint);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.VELOCITY, velocitySetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
-    public static <C> Setpoint<C> withMotionMagicVelocitySetpoint(AngularVelocity velocitySetpoint) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setMotionMagicVelocitySetpoint(velocitySetpoint);
-        return io;
-      };
-      return new Setpoint<>(applier, Mode.MOTIONMAGIC_VELOCITY, velocitySetpoint.baseUnitMagnitude());
+    public static <C> Setpoint<C> withMotionMagicVelocitySetpoint(
+        AngularVelocity velocitySetpoint) {
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setMotionMagicVelocitySetpoint(velocitySetpoint);
+            return io;
+          };
+      return new Setpoint<>(
+          applier, Mode.MOTIONMAGIC_VELOCITY, velocitySetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
-    public static <C> Setpoint<C> withMotionMagicVelocitySetpoint(AngularVelocity velocitySetpoint, int slot) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setMotionMagicVelocitySetpoint(velocitySetpoint, slot);
-        return io;
-      };
-      return new Setpoint<>(applier, Mode.MOTIONMAGIC_VELOCITY, velocitySetpoint.baseUnitMagnitude());
+    public static <C> Setpoint<C> withMotionMagicVelocitySetpoint(
+        AngularVelocity velocitySetpoint, int slot) {
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setMotionMagicVelocitySetpoint(velocitySetpoint, slot);
+            return io;
+          };
+      return new Setpoint<>(
+          applier, Mode.MOTIONMAGIC_VELOCITY, velocitySetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withVoltageSetpoint(Voltage voltage) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setVoltageSetpoint(voltage);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setVoltageSetpoint(voltage);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.VOLTAGE, voltage.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withMotionMagicSetpoint(Angle motionMagicSetpoint, int slot) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setMotionMagicSetpoint(motionMagicSetpoint, slot);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setMotionMagicSetpoint(motionMagicSetpoint, slot);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.MOTIONMAGIC, motionMagicSetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withPositionSetpoint(Angle positionSetpoint, int slot) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setPositionSetpoint(positionSetpoint, slot);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setPositionSetpoint(positionSetpoint, slot);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.POSITIONPID, positionSetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withVelocitySetpoint(AngularVelocity velocitySetpoint, int slot) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setVelocitySetpoint(velocitySetpoint, slot);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setVelocitySetpoint(velocitySetpoint, slot);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.VELOCITY, velocitySetpoint.baseUnitMagnitude());
     }
 
     @SuppressWarnings("unchecked")
     public static <C> Setpoint<C> withDutyCycleSetpoint(Dimensionless percent) {
-      UnaryOperator<MotorIO<C>> applier = (MotorIO<C> io) -> {
-        io.setDutyCycleSetpoint(percent);
-        return io;
-      };
+      UnaryOperator<MotorIO<C>> applier =
+          (MotorIO<C> io) -> {
+            io.setDutyCycleSetpoint(percent);
+            return io;
+          };
       return new Setpoint<>(applier, Mode.DUTY_CYCLE, percent.baseUnitMagnitude());
     }
 

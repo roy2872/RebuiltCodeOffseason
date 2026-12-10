@@ -140,7 +140,8 @@ public class VisionIOLimelight implements VisionIO {
           i += BOTPOSE_VALUES_PER_TAG) {
         // [id, txnc, tync, ta, distToCamera, distToRobot, ambiguity]
         TagSample tag =
-            new TagSample((int) values[i], values[i + 1], values[i + 2], values[i + 3], values[i + 4]);
+            new TagSample(
+                (int) values[i], values[i + 1], values[i + 2], values[i + 3], values[i + 4]);
         tags.add(tag);
         tagIds.add(tag.id());
       }
@@ -155,7 +156,8 @@ public class VisionIOLimelight implements VisionIO {
 
       if (values[9] <= 6.0 && observation.tagCount() > 1) {
         yawObservations.add(
-            new YawObservation(captureTimestampFPGA, observation.pose().getRotation().toRotation2d()));
+            new YawObservation(
+                captureTimestampFPGA, observation.pose().getRotation().toRotation2d()));
       }
     }
 
