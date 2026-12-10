@@ -2,6 +2,7 @@ plugins {
     id "java"
     id "edu.wpi.first.GradleRIO" version "2026.2.1"
     id "com.diffplug.spotless" version "7.0.2"
+    id "com.peterabeles.gversion" version "1.10"
 }
 
 java {
@@ -150,3 +151,16 @@ spotless {
     }
 }
 compileJava.dependsOn(spotlessApply)
+
+// Generate BuildConstants.java (git SHA, branch, build date, dirty flag) before every compile.
+// The file is generated, so it is gitignored.
+project.compileJava.dependsOn(createVersionFile)
+gversion {
+    srcDir = "src/main/java/"
+    classPackage = "frc.robot"
+    className = "BuildConstants"
+    dateFormat = "yyyy-MM-dd HH:mm:ss z"
+    language = "java"
+    timeZone = "Asia/Jerusalem"
+    indent = "  "
+}
