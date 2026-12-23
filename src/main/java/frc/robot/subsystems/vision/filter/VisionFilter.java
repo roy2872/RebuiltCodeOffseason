@@ -1,11 +1,11 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.filter;
 
 import static frc.robot.subsystems.vision.VisionConstants.*;
 
 import edu.wpi.first.math.geometry.Pose2d;
 import frc.lib.util.TunableNumber;
-import frc.robot.subsystems.vision.VisionIO.ObservationType;
-import frc.robot.subsystems.vision.VisionIO.PoseObservation;
+import frc.robot.subsystems.vision.io.VisionIO.ObservationType;
+import frc.robot.subsystems.vision.io.VisionIO.PoseObservation;
 import java.util.Optional;
 
 /**
@@ -40,7 +40,7 @@ public final class VisionFilter {
   private static final TunableNumber megatag2Factor =
       new TunableNumber("Vision/StdDev/Megatag2Factor", 0.5);
 
-  // Heading std dev, only used for good multi-tag solves (see useVisionHeading)
+  // Heading std dev, only used for good multi-tag solves (see Filter.USE_VISION_HEADING)
   private static final TunableNumber angularBase =
       new TunableNumber("Vision/StdDev/AngularBase", 0.05);
   private static final TunableNumber maxHeadingTagDistance =
@@ -85,10 +85,12 @@ public final class VisionFilter {
       return Optional.of("NoTags");
     }
     boolean megatag2 = observation.type() == ObservationType.MEGATAG_2;
-    if (observation.type() == ObservationType.MEGATAG_1 && useMegatag2 && context.enabled()) {
+    if (observation.type() == ObservationType.MEGATAG_1
+        && Limelight.USE_MEGATAG_2
+        && context.enabled()) {
       return Optional.of("Megatag1WhileEnabled");
     }
-    if (megatag2 && (!useMegatag2 || !context.enabled())) {
+    if (megatag2 && (!Limelight.USE_MEGATAG_2 || !context.enabled())) {
       return Optional.of("Megatag2WhileDisabled");
     }
     if (megatag2
@@ -96,21 +98,21 @@ public final class VisionFilter {
             > maxMegatag2YawRateDegPerSec.getAsDouble()) {
       return Optional.of("SpinningTooFast");
     }
-    if (Math.abs(observation.pose().getZ()) > maxZError) {
+    if (Math.abs(observation.pose().getZ()) > Filter.MAX_Z_ERROR) {
       return Optional.of("ZError");
     }
     if (observation.pose().getX() < 0.0
-        || observation.pose().getX() > aprilTagLayout.getFieldLength()
+        || observation.pose().getX() > APRIL_TAG_LAYOUT.getFieldLength()
         || observation.pose().getY() < 0.0
-        || observation.pose().getY() > aprilTagLayout.getFieldWidth()) {
+        || observation.pose().getY() > APRIL_TAG_LAYOUT.getFieldWidth()) {
       return Optional.of("OutOfField");
     }
     if (observation.tagCount() == 1) {
       // MegaTag2 takes heading from the gyro, so single tags can't flip and stay usable further out
-      if (!megatag2 && observation.ambiguity() > maxAmbiguity) {
+      if (!megatag2 && observation.ambiguity() > Filter.MAX_AMBIGUITY) {
         return Optional.of("Ambiguity");
       }
-      if (observation.onEdgePercentage() > ON_EDGE_THRESHOLD) {
+      if (observation.onEdgePercentage() > Filter.ON_EDGE_THRESHOLD) {
         return Optional.of("OnEdge");
       }
       if (!megatag2 && observation.averageTagDistance() > maxSingleTagDistance.getAsDouble()) {
@@ -146,7 +148,7 @@ public final class VisionFilter {
     double linear = linearBase.getAsDouble() * common * edgeFactor * typeFactor;
 
     boolean headingUsable =
-        useVisionHeading
+        Filter.USE_VISION_HEADING
             && observation.type() != ObservationType.MEGATAG_2
             && observation.tagCount() >= 2
             && distance < maxHeadingTagDistance.getAsDouble()

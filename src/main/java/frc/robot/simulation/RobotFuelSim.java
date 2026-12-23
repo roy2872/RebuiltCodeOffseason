@@ -117,6 +117,11 @@ public class RobotFuelSim {
     return fuelHeld;
   }
 
+  /** Center of every fuel on the field, for a simulated camera. None while the sim is off. */
+  public Translation3d[] getFieldFuelPositions() {
+    return enabled.get() ? fuelSim.getFuelPositions() : new Translation3d[0];
+  }
+
   /** Sets the fuel in the robot (e.g. empty for a self test). */
   public void setFuelHeld(int count) {
     fuelHeld = Math.max(0, Math.min(CAPACITY, count));

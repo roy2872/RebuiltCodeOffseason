@@ -114,10 +114,71 @@ Subsystems are reached through a static field, such as `Drive.mInstance`. This h
 - **`RobotState`** combines wheel movement, gyro and cameras into one estimated position. It also works
   out the shot (hood angle, flywheel speed, heading).
 - **`Vision`** reads the cameras and rejects bad measurements. `VisionFilter` decides how far to trust
-  each one. Cameras are described in `VisionConstants` and created in `RobotContainer`.
+  each one. Cameras are described in `VisionConstants.Cameras` and created in `RobotContainer`.
 
 Positions are always written for the **blue** alliance. `AllianceFlipping.apply(...)` converts them when
 we are red.
+
+### The vision folder
+
+| In `subsystems/vision` | What it holds |
+| --- | --- |
+| `Vision`, `VisionConstants` | The subsystem that uses AprilTags, and every camera setting |
+| `camera/` | What a camera is: lens, mounting, and cropping its image around the tags |
+| `io/` | Reading AprilTags from a Limelight, PhotonVision or the simulation |
+| `filter/` | Which measurements are used: `VisionFilter` for position, `HeadingResetter` for the angle |
+| `objectdetection/` | The optional camera that finds fuel |
+
+### Resetting the angle from the cameras
+
+The gyro drifts, and it starts wrong if the robot was placed crooked. `HeadingResetter` corrects the
+angle from the cameras, without changing the position, only when all of this is true:
+
+- **The frames are really good:** at least 2 tags within 3 m (PhotonVision) or 4 m (Limelight), while the robot is flat and not moving or turning fast.
+- **They agree:** at least 10 good frames in the last second, all within 2° of their average.
+- **It is worth it:** we are at least 2° off (1° while disabled), and the last reset was over 5 s ago.
+
+The numbers are in `VisionConstants.HeadingReset`. There are two switches under `Overrides`:
+
+- **Auto Heading Reset** does it automatically, and starts on. A camera whose mounting angle is wrong
+  makes our angle wrong too, so measure the mounting. To check it, turn the switch off, line the robot
+  up with the field, reset the gyro, and see that `Vision/HeadingReset/ErrorDegrees` is about 0. If it
+  isn't, set `AUTOMATIC_ON_ROBOT` to `false` until it is fixed.
+- **Reset Heading From Vision** does it once, now, even for a small error. It still needs good frames.
+
+`Vision/HeadingReset/Status` and `RejectReasons` log why it did or didn't happen, even when automatic
+is off.
+
+### Camera positions in AdvantageScope
+
+Every camera in `VisionConstants.Cameras` is copied to `ascope_assets/Robot_Rebuilt/config.json` when the
+code is compiled, mounted or not. Don't edit `cameras` in that file by hand. Commit the file when it
+changes, and restart AdvantageScope to load it. Then right-click the 3D field to look through a camera.
+
+`Vision/CameraPoses` logs where the mounted cameras are on the field. Add it to the 3D field to check
+their direction.
+
+### Finding fuel with a camera
+
+`ObjectDetection` is an optional PhotonVision camera that finds fuel on the floor. It is on in
+simulation, where it sees the fuel from `FuelSim`. It is off on the robot, which doesn't have the camera
+yet. To use it there:
+
+1. Set `FuelDetection.ON_ROBOT` to `true` in `VisionConstants`.
+2. Make a PhotonVision pipeline that detects fuel. Copy its camera name, pipeline index
+   and class ID to `Cameras.FUEL`, and measure its mounting.
+
+`RobotContainer.getObjectDetection()` is empty when it is off. Otherwise use `getFuel()` or
+`getClosestFuel(point)`, which give field positions. No command uses them yet. To see them in
+AdvantageScope, add these from `ObjectDetection/FuelCamera/` to the 3D field:
+
+- `FuelPositions`: where each fuel is.
+- `CameraToFuel`: a line from the camera to each fuel, in field positions. As a **Trajectory** it
+  starts at the camera. As a **Vision Target** on the robot it starts above the robot's center.
+
+The dashboard's field gets the lines too, as `FuelTrajectory`.
+
+Positions assume the fuel is on the floor, so fuel in the air shows up in the wrong place.
 
 ## Autonomous
 

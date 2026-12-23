@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

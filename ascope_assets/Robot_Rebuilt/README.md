@@ -41,6 +41,7 @@ full robot assembly, in the zero pose:
 - Every entry in `components` must use **the same** `rotations` (as `zeroedRotations`) and `position`
   (as `zeroedPosition`) as the base model. Since all parts share the assembly origin, nothing else
   needs calibrating, unlike setups that place each part at its pivot.
+- `cameras` is written by the build from `VisionConstants.Cameras`. Change it there, not here.
 
 ## Using it in AdvantageScope
 

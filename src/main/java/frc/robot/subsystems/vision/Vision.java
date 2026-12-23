@@ -6,6 +6,7 @@ import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
@@ -15,11 +16,18 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.lib.dashboard.VisionDashboard;
+import frc.robot.DashboardOverrides;
 import frc.robot.RobotState;
 import frc.robot.RobotState.LimelightYawObservation;
-import frc.robot.subsystems.vision.VisionIO.ObservationType;
-import frc.robot.subsystems.vision.VisionIO.PoseObservation;
+import frc.robot.subsystems.vision.filter.HeadingResetter;
+import frc.robot.subsystems.vision.filter.VisionFilter;
+import frc.robot.subsystems.vision.io.VisionIO;
+import frc.robot.subsystems.vision.io.VisionIO.ObservationType;
+import frc.robot.subsystems.vision.io.VisionIO.PoseObservation;
+import frc.robot.subsystems.vision.io.VisionIO.YawObservation;
+import frc.robot.subsystems.vision.io.VisionIOInputsAutoLogged;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
@@ -34,6 +42,9 @@ public class Vision extends SubsystemBase {
   private final VisionFilter.InnovationGate[] gates;
 
   private final VisionDashboard dashboard = new VisionDashboard();
+  private final HeadingResetter headingResetter = new HeadingResetter();
+  private int lastPoseResetCount = RobotState.mInstance.getPoseResetCount();
+  private int headingResets = 0;
 
   List<Pose3d> allTagPoses, allRobotPoses, allRobotPosesAccepted, allRobotPosesRejected;
   List<Pose3d> tagPoses, robotPoses, robotPosesAccepted, robotPosesRejected;
@@ -85,7 +96,7 @@ public class Vision extends SubsystemBase {
       visionAlerts[cameraIndex].set(!inputs[cameraIndex].connected);
 
       for (int tagId : inputs[cameraIndex].tagIds) {
-        var tagPose = aprilTagLayout.getTagPose(tagId);
+        var tagPose = APRIL_TAG_LAYOUT.getTagPose(tagId);
         if (tagPose.isPresent()) {
           tagPoses.add(tagPose.get());
         }
@@ -94,7 +105,9 @@ public class Vision extends SubsystemBase {
       List<String> rejectReasons = new ArrayList<>();
       List<Double> acceptedLinearStdDevs = new ArrayList<>();
       double cameraFactor =
-          cameraIndex < cameraStdDevFactors.length ? cameraStdDevFactors[cameraIndex] : 1.0;
+          cameraIndex < Filter.CAMERA_STD_DEV_FACTORS.length
+              ? Filter.CAMERA_STD_DEV_FACTORS[cameraIndex]
+              : 1.0;
       for (var observation : inputs[cameraIndex].poseObservations) {
         VisionFilter.Context context = context(observation, inputs[cameraIndex].disturbed);
         Pose2d visionPose = observation.pose().toPose2d();
@@ -188,6 +201,79 @@ public class Vision extends SubsystemBase {
           inputs[i].cpuTempCelsius);
     }
     dashboard.updatePosition();
+    updateHeadingReset();
+  }
+
+  /** Resets the heading if the cameras are sure it is wrong, see {@link HeadingResetter}. */
+  private void updateHeadingReset() {
+    // Someone else set the heading, so what was measured before is about the old one
+    int poseResetCount = RobotState.mInstance.getPoseResetCount();
+    if (poseResetCount != lastPoseResetCount) {
+      lastPoseResetCount = poseResetCount;
+      headingResetter.clear();
+    }
+
+    List<String> rejectReasons = new ArrayList<>();
+    for (var input : inputs) {
+      for (var observation : input.poseObservations) {
+        Optional<YawObservation> yaw =
+            Arrays.stream(input.yawObservations)
+                .filter(y -> y.timestamp() == observation.timestamp())
+                .findFirst();
+        Optional<String> rejectReason =
+            HeadingResetter.rejectReason(observation, yaw, context(observation, input.disturbed));
+        if (rejectReason.isEmpty() && RobotState.mInstance.wasTiltedAt(observation.timestamp())) {
+          rejectReason = Optional.of("Tilted");
+        }
+        if (rejectReason.isPresent()) {
+          rejectReasons.add(rejectReason.get());
+          continue;
+        }
+        RobotState.mInstance
+            .getEstimatedPoseAtTimestamp(observation.timestamp())
+            .ifPresent(
+                estimate ->
+                    headingResetter.add(
+                        observation.timestamp(),
+                        observation
+                            .pose()
+                            .getRotation()
+                            .toRotation2d()
+                            .minus(estimate.getRotation())));
+      }
+    }
+
+    double now = Timer.getFPGATimestamp();
+    var status = headingResetter.update(now, DriverStation.isEnabled());
+    // Logged before resetting, so the log shows the error that caused it
+    Logger.recordOutput("Vision/HeadingReset/Status", status);
+    Logger.recordOutput(
+        "Vision/HeadingReset/ErrorDegrees",
+        headingResetter.error().map(Rotation2d::getDegrees).orElse(Double.NaN));
+    Logger.recordOutput("Vision/HeadingReset/RejectReasons", rejectReasons.toArray(new String[0]));
+    if (status == HeadingResetter.Status.RESET_NEEDED
+        && DashboardOverrides.AUTO_HEADING_RESET.get()
+        && !DashboardOverrides.DISABLE_VISION.get()) {
+      resetHeading();
+    }
+    Logger.recordOutput("Vision/HeadingReset/Count", headingResets);
+  }
+
+  /**
+   * Sets the robot's angle from the cameras now, even if the error is small or it was just reset.
+   * It still needs enough good frames that agree.
+   *
+   * @return whether the angle was reset
+   */
+  public boolean resetHeading() {
+    Optional<Rotation2d> error = headingResetter.error();
+    if (error.isEmpty()) {
+      return false;
+    }
+    RobotState.mInstance.turnEstimate(error.get());
+    headingResetter.onReset(Timer.getFPGATimestamp());
+    headingResets++;
+    return true;
   }
 
   public boolean allCamerasConnected() {

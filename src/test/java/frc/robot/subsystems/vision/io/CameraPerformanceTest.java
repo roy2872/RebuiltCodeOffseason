@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -8,8 +8,10 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.simulation.SimHooks;
-import frc.robot.subsystems.vision.VisionIO.VisionIOInputs;
-import frc.robot.subsystems.vision.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.camera.CameraConfig;
+import frc.robot.subsystems.vision.camera.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.io.VisionIO.VisionIOInputs;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.photonvision.proto.Photon.ProtobufDeviceMetrics;
@@ -24,7 +26,7 @@ class CameraPerformanceTest {
 
   @Test
   void limelightReportsItsOwnNumbers() {
-    CameraConfig config = VisionConstants.tsachiCamera;
+    CameraConfig config = VisionConstants.Cameras.TSACHI;
     var table = NetworkTableInstance.getDefault().getTable(config.name());
     VisionIO io =
         new VisionIOLimelight(
@@ -59,7 +61,7 @@ class CameraPerformanceTest {
   void photonCameraMeasuresFpsAndLatency() {
     VisionIO io =
         new VisionIOPhotonSim(
-            VisionConstants.blCamera,
+            VisionConstants.Cameras.BACK_LEFT,
             VisionIOPhoton.Options.DEFAULT,
             // 40 FPS, 10 ms. Latency over 25 ms would lower the simulated FPS
             new VisionIOPhotonSim.SimOptions(40.0, 10.0, 0.0, 0.0, 0.0, false),

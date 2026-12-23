@@ -557,7 +557,7 @@
             "title": "Intake Force Home",
             "x": 0.0,
             "y": 256.0,
-            "width": 384.0,
+            "width": 256.0,
             "height": 128.0,
             "type": "Toggle Button",
             "properties": {
@@ -568,9 +568,9 @@
           },
           {
             "title": "Hood Force Home",
-            "x": 384.0,
+            "x": 256.0,
             "y": 256.0,
-            "width": 384.0,
+            "width": 256.0,
             "height": 128.0,
             "type": "Toggle Button",
             "properties": {
@@ -581,9 +581,9 @@
           },
           {
             "title": "Seconds Since Camera Update",
-            "x": 768.0,
+            "x": 512.0,
             "y": 256.0,
-            "width": 384.0,
+            "width": 256.0,
             "height": 128.0,
             "type": "Large Text Display",
             "properties": {
@@ -594,15 +594,41 @@
           },
           {
             "title": "Last Camera Reject",
-            "x": 1152.0,
+            "x": 768.0,
             "y": 256.0,
-            "width": 384.0,
+            "width": 256.0,
             "height": 128.0,
             "type": "Large Text Display",
             "properties": {
               "topic": "/SmartDashboard/Cameras/Last Reject Reason",
               "period": 0.06,
               "data_type": "string"
+            }
+          },
+          {
+            "title": "Auto Heading Reset",
+            "x": 1024.0,
+            "y": 256.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Toggle Button",
+            "properties": {
+              "topic": "/SmartDashboard/Overrides/Auto Heading Reset",
+              "period": 0.06,
+              "data_type": "boolean"
+            }
+          },
+          {
+            "title": "Reset Heading",
+            "x": 1280.0,
+            "y": 256.0,
+            "width": 256.0,
+            "height": 128.0,
+            "type": "Toggle Button",
+            "properties": {
+              "topic": "/SmartDashboard/Overrides/Reset Heading From Vision",
+              "period": 0.06,
+              "data_type": "boolean"
             }
           },
           {

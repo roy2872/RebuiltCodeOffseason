@@ -1,6 +1,8 @@
 package frc.robot;
 
+import edu.wpi.first.wpilibj.RobotBase;
 import frc.lib.dashboard.DashboardSwitch;
+import frc.robot.subsystems.vision.VisionConstants;
 
 /**
  * Every driver/operator override as a dashboard switch, under /SmartDashboard/Overrides/. Any
@@ -13,6 +15,13 @@ public final class DashboardOverrides {
 
   /** Odometry only. Vision is still read and logged but not fused into the pose estimate. */
   public static final DashboardSwitch DISABLE_VISION = override("Disable Vision", false, true);
+
+  /** The cameras reset the robot's angle by themselves when they are sure it is wrong. */
+  public static final DashboardSwitch AUTO_HEADING_RESET =
+      override(
+          "Auto Heading Reset",
+          VisionConstants.HeadingReset.AUTOMATIC_ON_ROBOT || !RobotBase.isReal(),
+          false);
 
   /** Vision is unreliable: hub shots use the fixed close-shot preset instead of the table. */
   public static final DashboardSwitch VISION_FALLBACK_PRESETS =
@@ -39,6 +48,10 @@ public final class DashboardOverrides {
   public static final DashboardSwitch INTAKE_FORCE_HOME =
       override("Intake Force Home", false, false);
   public static final DashboardSwitch HOOD_FORCE_HOME = override("Hood Force Home", false, false);
+
+  /** Sets the robot's angle from the cameras now, if they see at least two close tags. */
+  public static final DashboardSwitch RESET_HEADING_FROM_VISION =
+      override("Reset Heading From Vision", false, false);
 
   /** Runs the pit self test (robot must be enabled; Test mode runs it on its own). */
   public static final DashboardSwitch RUN_SELF_TEST = override("Run Self Test", false, false);

@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import edu.wpi.first.math.MatBuilder;
 import edu.wpi.first.math.Nat;
@@ -6,6 +6,9 @@ import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Timer;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.camera.CameraConfig;
+import frc.robot.subsystems.vision.camera.CameraModel;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 import org.photonvision.simulation.PhotonCameraSim;
@@ -62,19 +65,19 @@ public class VisionIOPhotonSim extends VisionIOPhoton {
 
     if (visionSim == null) {
       visionSim = new VisionSystemSim("main");
-      visionSim.addAprilTags(VisionConstants.aprilTagLayout);
+      visionSim.addAprilTags(VisionConstants.APRIL_TAG_LAYOUT);
     }
 
     var cameraSim =
         new PhotonCameraSim(
-            camera, simProperties(config.model(), simOptions), VisionConstants.aprilTagLayout);
+            camera, simProperties(config.model(), simOptions), VisionConstants.APRIL_TAG_LAYOUT);
     cameraSim.enableRawStream(simOptions.enableStreams());
     cameraSim.enableProcessedStream(simOptions.enableStreams());
     visionSim.addCamera(cameraSim, config.robotToCamera());
   }
 
   /** Pinhole intrinsics matching the model's horizontal and vertical FOV, no distortion. */
-  static SimCameraProperties simProperties(CameraModel model, SimOptions simOptions) {
+  public static SimCameraProperties simProperties(CameraModel model, SimOptions simOptions) {
     double fx = model.widthPixels() / (2.0 * model.tanHalfHorizontalFov());
     double fy = model.heightPixels() / (2.0 * model.tanHalfVerticalFov());
     double cx = model.widthPixels() / 2.0;

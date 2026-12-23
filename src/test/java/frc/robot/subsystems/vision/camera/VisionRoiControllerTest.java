@@ -1,17 +1,17 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.camera;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.math.geometry.Transform3d;
-import frc.robot.subsystems.vision.VisionRoiController.Capabilities;
-import frc.robot.subsystems.vision.VisionRoiController.CropWindow;
-import frc.robot.subsystems.vision.VisionRoiController.Frame;
-import frc.robot.subsystems.vision.VisionRoiController.Output;
-import frc.robot.subsystems.vision.VisionRoiController.RobotMotion;
-import frc.robot.subsystems.vision.VisionRoiController.State;
-import frc.robot.subsystems.vision.VisionRoiController.TagSample;
+import frc.robot.subsystems.vision.camera.VisionRoiController.Capabilities;
+import frc.robot.subsystems.vision.camera.VisionRoiController.CropWindow;
+import frc.robot.subsystems.vision.camera.VisionRoiController.Frame;
+import frc.robot.subsystems.vision.camera.VisionRoiController.Output;
+import frc.robot.subsystems.vision.camera.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.camera.VisionRoiController.State;
+import frc.robot.subsystems.vision.camera.VisionRoiController.TagSample;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

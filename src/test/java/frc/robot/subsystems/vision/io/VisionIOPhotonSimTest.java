@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,6 +11,9 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform2d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.wpilibj.simulation.SimHooks;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.camera.CameraConfig;
+import frc.robot.subsystems.vision.camera.CameraModel;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,7 +39,7 @@ class VisionIOPhotonSimTest {
     SimHooks.pauseTiming();
 
     // 3 m in front of a tag, facing it
-    var tagPose = VisionConstants.aprilTagLayout.getTags().get(0).pose;
+    var tagPose = VisionConstants.APRIL_TAG_LAYOUT.getTags().get(0).pose;
     truePose = tagPose.toPose2d().transformBy(new Transform2d(3.0, 0.0, Rotation2d.k180deg));
     wideIO = createIO("wide-camera", CameraModel.LIMELIGHT_3G, ROBOT_TO_CAMERA);
 
@@ -53,7 +56,7 @@ class VisionIOPhotonSimTest {
   private static VisionIOPhotonSim createIO(
       String name, CameraModel model, Transform3d robotToCamera) {
     return new VisionIOPhotonSim(
-        new CameraConfig(name, model, robotToCamera, VisionConstants.roiTuning),
+        new CameraConfig(name, model, robotToCamera, VisionConstants.Crop.TUNING),
         VisionIOPhoton.Options.DEFAULT,
         VisionIOPhotonSim.SimOptions.DEFAULT,
         () -> truePose,

@@ -441,6 +441,11 @@ public class FuelSim {
     fuels.clear();
   }
 
+  /** Center of every fuel on the field, including fuel in the air. */
+  public Translation3d[] getFuelPositions() {
+    return fuels.stream().map(fuel -> fuel.pos).toArray(Translation3d[]::new);
+  }
+
   /** Spawns fuel in the neutral zone and depots */
   public void spawnStartingFuel() {
     // Center fuel
@@ -1006,6 +1011,26 @@ public class FuelSim {
     /** Center of the hub on the floor */
     public Translation2d getCenter() {
       return center;
+    }
+
+    /** Whether the hub is between two points. Only for points lower than the hub's opening. */
+    public boolean blocksView(Translation3d from, Translation3d to) {
+      // The part of the line (0 to 1) that is inside the hub's square, narrowed one axis at a time
+      double enter = 0.0;
+      double exit = 1.0;
+      double[] starts = {from.getX() - center.getX(), from.getY() - center.getY()};
+      double[] lengths = {to.getX() - from.getX(), to.getY() - from.getY()};
+      for (int axis = 0; axis < 2; axis++) {
+        if (Math.abs(lengths[axis]) < 1e-9) {
+          if (Math.abs(starts[axis]) > SIDE / 2) return false;
+          continue;
+        }
+        double a = (-SIDE / 2 - starts[axis]) / lengths[axis];
+        double b = (SIDE / 2 - starts[axis]) / lengths[axis];
+        enter = Math.max(enter, Math.min(a, b));
+        exit = Math.min(exit, Math.max(a, b));
+      }
+      return enter < exit;
     }
 
     protected void fuelCollideSide(Fuel fuel) {

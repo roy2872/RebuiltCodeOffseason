@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -13,7 +13,8 @@ public interface VisionIO {
         new TargetObservation(new Rotation2d(), new Rotation2d());
     public PoseObservation[] poseObservations = new PoseObservation[0];
     public int[] tagIds = new int[0];
-    // Robot headings trusted enough for RobotState. Part of the inputs so replay sees them too.
+    // Robot headings solved from several tags and not from the gyro. HeadingResetter decides which
+    // are good enough to use
     public YawObservation[] yawObservations = new YawObservation[0];
     // Robot motion is unpredictable (pushed, wheels slipping), from the crop controller
     public boolean disturbed = false;
@@ -46,7 +47,11 @@ public interface VisionIO {
 
   public static record TargetObservation(Rotation2d tx, Rotation2d ty) {}
 
-  public static record YawObservation(double timestamp, Rotation2d yaw) {}
+  /**
+   * @param secondClosestTagDistance meters. At least two tags are this close or closer
+   */
+  public static record YawObservation(
+      double timestamp, Rotation2d yaw, double secondClosestTagDistance) {}
 
   /** How a pose was solved, which decides how far it can be trusted. */
   public static enum ObservationType {
