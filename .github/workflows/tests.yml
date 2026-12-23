@@ -1,0 +1,45 @@
+# Builds the robot code and runs every unit test in src/test/java on GitHub's computers.
+# Results are in the "Actions" tab of the repository and next to each commit (green check / red X).
+name: Unit tests
+
+on:
+  push: # every push, on any branch
+  pull_request:
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Download the code
+        uses: actions/checkout@v7
+
+      - name: Install Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Keeps downloaded libraries between runs, so later runs are faster
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # gradlew was committed from Windows, without Linux's "executable" flag
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Run the unit tests
+        run: ./gradlew test --console=plain
+
+      # Download this from the run's page and open index.html to see why a test failed
+      - name: Save the test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: build/reports/tests/test
+          if-no-files-found: ignore

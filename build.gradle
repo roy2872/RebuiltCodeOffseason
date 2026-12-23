@@ -91,6 +91,9 @@ dependencies {
 test {
     useJUnitPlatform()
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+    // The subsystems and managers are singletons, so tests in one JVM affect each other. Give every test
+    // class its own JVM, so the result doesn't depend on the order they run in.
+    forkEvery = 1
 }
 
 // Simulation configuration (e.g. environment variables).

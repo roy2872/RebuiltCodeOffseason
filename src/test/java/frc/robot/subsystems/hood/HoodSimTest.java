@@ -2,6 +2,8 @@ package frc.robot.subsystems.hood;
 
 import static edu.wpi.first.units.Units.Degrees;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.units.measure.Angle;
@@ -64,6 +66,22 @@ class HoodSimTest {
   void followsPositionSetpoints() {
     Angle aim = Degrees.of(25.0);
     goTo(Setpoint.withPositionSetpoint(aim), aim);
+    goTo(Hood.STOWED, HoodConstants.HOOD_MIN_ANGLE);
+  }
+
+  /** shoot() waits for this before feeding. */
+  @Test
+  void isNearItsSetpointOnlyAfterArriving() {
+    goTo(Hood.STOWED, HoodConstants.HOOD_MIN_ANGLE);
+    assertTrue(hood.nearPositionSetpoint());
+
+    hood.applySetpoint(Setpoint.withMotionMagicSetpoint(Degrees.of(25.0)));
+    assertFalse(hood.nearPositionSetpoint());
+    run(1.0);
+    assertTrue(hood.nearPositionSetpoint());
+
+    hood.applySetpoint(Hood.IDLE);
+    assertFalse(hood.nearPositionSetpoint());
     goTo(Hood.STOWED, HoodConstants.HOOD_MIN_ANGLE);
   }
 

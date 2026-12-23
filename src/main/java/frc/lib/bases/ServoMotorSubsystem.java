@@ -258,7 +258,8 @@ public class ServoMotorSubsystem<C, IO extends MotorIO<C>> extends MotorSubsyste
    *     control.
    */
   public boolean nearPositionSetpoint() {
-    return (getSetpoint().mode.isPositionControl()) && nearPosition(getPosition());
+    return getSetpoint().mode.isPositionControl()
+        && nearPosition(BaseUnits.AngleUnit.of(getSetpoint().baseUnits));
   }
 
   /**
