@@ -91,6 +91,7 @@ public class SelfTest {
   public SelfTest(Vision vision, Optional<IntSupplier> fuelHeld) {
     this.vision = vision;
     this.fuelHeld = fuelHeld;
+    SmartDashboard.putBoolean("SelfTest/Passed", false); // Until it has run
   }
 
   /** Same as the SelfTest/Fuel Path switch, applied right away (for tests). */

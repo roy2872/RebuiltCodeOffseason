@@ -29,6 +29,7 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 // import frc.lib.accelLimitsLib;
+import frc.lib.dashboard.CoastSwitch;
 import frc.lib.util.AllianceFlipping;
 import frc.lib.util.LocalADStarAK;
 import frc.lib.util.power.PowerConfig;
@@ -80,7 +81,6 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   // new TunableNumber("Drive/CoastMetersPerSecThreshold", .05);
 
   private final Timer lastMovementTimer = new Timer();
-  private boolean lastEnabled = false;
 
   private SwerveDriveKinematics kinematics =
       new SwerveDriveKinematics(DriveConstants.moduleTranslations);
@@ -93,6 +93,8 @@ public class Drive extends SubsystemBase implements PowerConsumer {
 
   @AutoLogOutput(key = "Drive/CoastRequest")
   private CoastRequest coastRequest = CoastRequest.AUTOMATIC;
+
+  private final CoastSwitch.Listener coastListener = new CoastSwitch.Listener(this::setCoast);
 
   private Rotation2d rawGyroRotation = new Rotation2d();
   private SwerveModulePosition[] lastModulePositions = // For delta tracking
@@ -196,6 +198,7 @@ public class Drive extends SubsystemBase implements PowerConsumer {
   @Override
   public void periodic() {
     Logger.recordOutput("Drive/DefenseMode", isDefenseMode());
+    coastListener.periodic();
     odometryLock.lock(); // Prevents odometry updates while reading data
     gyroIO.updateInputs(gyroInputs);
     Logger.processInputs("Drive/Gyro", gyroInputs);
@@ -257,9 +260,12 @@ public class Drive extends SubsystemBase implements PowerConsumer {
         gyroInputs.connected
             ? gyroInputs.yawVelocityRadPerSec
             : measuredSpeeds.omegaRadiansPerSecond);
+  }
 
-    if (DriverStation.isEnabled() && !lastEnabled) {
-      coastRequest = CoastRequest.AUTOMATIC;
+  private void setCoast(boolean coast) {
+    coastRequest = coast ? CoastRequest.ALWAYS_COAST : CoastRequest.AUTOMATIC;
+    for (var module : modules) {
+      module.setCoast(coast);
     }
   }
 

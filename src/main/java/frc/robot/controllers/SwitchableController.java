@@ -18,6 +18,7 @@ public class SwitchableController implements ControllerInterface {
       new LoggedDashboardChooser<>("Controller");
   private final Map<String, ControllerInterface> options = new LinkedHashMap<>();
   private final ControllerInterface defaultController;
+  private ControllerInterface rumbling = null;
 
   public SwitchableController() {
     options.put("Xbox", new SingleXboxController(0));
@@ -119,5 +120,15 @@ public class SwitchableController implements ControllerInterface {
   @Override
   public Trigger xLockOverride() {
     return switching(ControllerInterface::xLockOverride);
+  }
+
+  @Override
+  public void setRumble(double strength) {
+    ControllerInterface selected = selected();
+    if (rumbling != null && rumbling != selected) {
+      rumbling.setRumble(0.0); // The pick changed mid-rumble
+    }
+    selected.setRumble(strength);
+    rumbling = selected;
   }
 }

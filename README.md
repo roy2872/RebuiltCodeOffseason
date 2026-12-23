@@ -73,6 +73,9 @@ Simulation starts with a different layout, in
 **Choosing an auto:** on the dashboard pick `Auto/Start`, then up to five parts in `Auto/Part 1` to
 `Auto/Part 5`. `Auto/Preset` picks a ready-made routine instead.
 
+**Dashboard:** in Elastic use File > Load Layout From Robot. It has four tabs: Pre-Match, Teleop,
+Overrides and Pit.
+
 **Overrides** are switches under `SmartDashboard/Overrides`, such as Disable Vision and Robot Relative
 Drive. Most of them show a warning while they are on.
 

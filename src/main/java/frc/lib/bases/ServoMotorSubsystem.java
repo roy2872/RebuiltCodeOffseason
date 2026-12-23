@@ -17,10 +17,12 @@ import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.*;
+import frc.lib.dashboard.CoastSwitch;
 import frc.lib.io.MotorIO;
 import frc.lib.io.MotorIO.Setpoint;
 import frc.lib.util.DelayedBoolean;
 import frc.lib.util.Util;
+import java.util.Optional;
 import org.littletonrobotics.junction.Logger;
 
 /**
@@ -112,14 +114,20 @@ public class ServoMotorSubsystem<C, IO extends MotorIO<C>> extends MotorSubsyste
    */
   private void updateHoming() {
     double now = Timer.getFPGATimestamp();
-    if (!mHoming && mNeedsToHome && setpointNearHome() && nearHomingLocation()) {
+    // Not while people move it by hand: homing rewrites the motor config, which would undo coasting
+    if (!mHoming
+        && mNeedsToHome
+        && !CoastSwitch.isActive()
+        && setpointNearHome()
+        && nearHomingLocation()) {
       startHoming(now);
     }
     if (!mHoming) {
       return;
     }
-    // Disabled: the motor gives no output, so the timers start over once enabled again
-    if (!DriverStation.isEnabled()) {
+    // Robot or mechanism disabled: the motor gives no output, so the timers start over once enabled
+    // again
+    if (!DriverStation.isEnabled() || !io.getEnabled()) {
       mHomingStartTime = now;
       mHomingDelay.update(now, false);
       return;
@@ -260,6 +268,11 @@ public class ServoMotorSubsystem<C, IO extends MotorIO<C>> extends MotorSubsyste
   public boolean nearPositionSetpoint() {
     return getSetpoint().mode.isPositionControl()
         && nearPosition(BaseUnits.AngleUnit.of(getSetpoint().baseUnits));
+  }
+
+  @Override
+  protected Optional<Boolean> atTarget() {
+    return Optional.of(nearPositionSetpoint());
   }
 
   /**

@@ -18,6 +18,7 @@ import frc.lib.util.power.PowerConfig;
 import frc.lib.util.power.PowerConsumer;
 import frc.lib.util.power.PowerManager;
 import frc.lib.util.power.PowerPriority;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
@@ -32,6 +33,7 @@ public class MotorSubsystem<C, IO extends MotorIO<C>> extends SubsystemBase
   protected final IO io;
   protected final String name;
   protected boolean tuningMode = false;
+  final MechanismDashboard dashboard;
 
   // Tunable gains, one row per PID slot: kP, kI, kD, kV, kS, kG
   private static final int TUNABLE_SLOTS = 3;
@@ -49,6 +51,7 @@ public class MotorSubsystem<C, IO extends MotorIO<C>> extends SubsystemBase
     super(name);
     this.io = io;
     this.name = name;
+    dashboard = new MechanismDashboard(io, name);
     this.tuningMode = tuningMode; // This should never be on for subsystems without PID
     tuning(name);
   }
@@ -116,9 +119,17 @@ public class MotorSubsystem<C, IO extends MotorIO<C>> extends SubsystemBase
       Logger.recordOutput(name + "/Setpoint/Value", io.getSetpoint().baseUnits);
     }
     outputTelemetry();
+    dashboard.periodic(atTarget());
     if (tuningMode) {
       useTunableNumbers();
     }
+  }
+
+  /**
+   * Whether the mechanism reached its setpoint, empty for ones without position or speed control.
+   */
+  protected Optional<Boolean> atTarget() {
+    return Optional.empty();
   }
 
   public void outputTelemetry() {

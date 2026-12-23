@@ -12,6 +12,7 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import frc.lib.io.MotorIO;
 import frc.lib.io.MotorIO.Setpoint;
 import frc.lib.util.Util;
+import java.util.Optional;
 
 /**
  * Base subsystem for any subsystem that uses motors and requires precise velocity control.
@@ -86,6 +87,11 @@ public class FlywheelMotorSubsystem<C, IO extends MotorIO<C>> extends MotorSubsy
     return nearVelocity(
             BaseUnits.AngleUnit.per(BaseUnits.TimeUnit).of(io.getSetpoint().baseUnits), epsilon)
         && io.getSetpoint().mode.isVelocityControl();
+  }
+
+  @Override
+  protected Optional<Boolean> atTarget() {
+    return Optional.of(spunUp());
   }
 
   public boolean spunUpDebounced() {

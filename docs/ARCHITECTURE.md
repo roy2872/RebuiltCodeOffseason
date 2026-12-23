@@ -145,11 +145,32 @@ AutoAction.named("Intake Depot")
   real wiring order in `CanTopology`.
 - **Self test:** `SelfTest` runs every mechanism in the pit.
 
+## Dashboard
+
+The Elastic layout is `src/main/deploy/elastic-layout.json`. In Elastic, connected to the robot, use
+**File > Load Layout From Robot**. After changing it in Elastic, export it over that file, or the
+change stays on one laptop. `ElasticLayoutTest` fails if the layout shows something the code no
+longer publishes.
+
+The reusable parts are in `frc.lib.dashboard`:
+
+- **`DashboardSwitch`**: an on/off switch that can warn while it is on, or act as a button.
+- **`CoastSwitch`**: the `Coast` switch lets people move the disabled robot by hand. It turns off by
+  itself when the robot is enabled. Mechanisms can fall when it is on. Every `MotorSubsystem` follows
+  it; the drive follows it with a `CoastSwitch.Listener`.
+- **`VisionDashboard`** and **`Countdown`**: camera status, and time left with a rumble pulse.
+
+Every `MotorSubsystem` also gets `Mechanisms/<name>/` without extra code: a Disable switch,
+Connected, Temperature (warns at 70 C) and, with position or speed control, At Target. Shooting
+waits for the hood and shooter, so with either of them disabled the robot won't feed.
+
 ## Tuning and logs
 
 - A **`TunableNumber`** can be changed from the dashboard while the robot runs, under
   `SmartDashboard/TunableNumbers`. Changes are lost on restart, so copy good values into the code.
 - To tune a mechanism's PID this way, pass `true` for `tuningMode` in its constructor.
+- **Camera performance** is logged under `Vision/<camera name>/`: `Fps`, `LatencyMs` (without the
+  network), `CpuUsagePercent` and `CpuTempCelsius`. A value the camera doesn't report is `NaN`.
 - Open logs in **AdvantageScope**. The [model README](../ascope_assets/Robot_Rebuilt/README.md) explains
   the 3D view.
 

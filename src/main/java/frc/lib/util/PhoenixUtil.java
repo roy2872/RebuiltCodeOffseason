@@ -18,7 +18,11 @@ import static edu.wpi.first.units.Units.Seconds;
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.StatusCode;
 import com.ctre.phoenix6.StatusSignal;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.wpilibj.Timer;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 import org.ironmaple.simulation.SimulatedArena;
 
@@ -57,5 +61,27 @@ public class PhoenixUtil {
     }
 
     return odometryTimeStamps;
+  }
+
+  // One thread for all motors keeps changes in order
+  private static final Executor neutralModeExecutor =
+      Executors.newSingleThreadExecutor(
+          task -> {
+            Thread thread = new Thread(task, "PhoenixNeutralMode");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  /**
+   * Switches motors between brake and coast. That waits for each motor to answer, so it runs off
+   * the main loop.
+   */
+  public static void setNeutralModeAsync(NeutralModeValue mode, TalonFX... motors) {
+    neutralModeExecutor.execute(
+        () -> {
+          for (TalonFX motor : motors) {
+            tryUntilOk(5, () -> motor.setNeutralMode(mode, 0.25));
+          }
+        });
   }
 }

@@ -77,4 +77,10 @@ public class TwoControllers implements ControllerInterface {
   public Trigger xLockOverride() {
     return operatorController.xLockOverride();
   }
+
+  @Override
+  public void setRumble(double strength) {
+    mainController.setRumble(strength);
+    operatorController.setRumble(strength);
+  }
 }

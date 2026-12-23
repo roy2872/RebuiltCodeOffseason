@@ -170,6 +170,16 @@ public class MotorIOTalonSRX extends MotorIO<TalonSRXConfiguration> {
   }
 
   @Override
+  public void setCoastOverride(boolean coast) {
+    // The config has no neutral mode, so the configured one is whatever is saved on the Talon
+    NeutralMode neutralMode = coast ? NeutralMode.Coast : NeutralMode.EEPROMSetting;
+    setNeutralMode(main, neutralMode);
+    for (TalonSRX talon : followers) {
+      setNeutralMode(talon, neutralMode);
+    }
+  }
+
+  @Override
   public void useSoftLimits(boolean enable) {
     UnaryOperator<TalonSRXConfiguration> configChanger =
         (config) -> {

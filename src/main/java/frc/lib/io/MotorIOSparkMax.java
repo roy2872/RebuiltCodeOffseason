@@ -11,6 +11,7 @@ import com.revrobotics.spark.ClosedLoopSlot;
 import com.revrobotics.spark.SparkBase.ControlType;
 import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
 import edu.wpi.first.units.AngleUnit;
 import edu.wpi.first.units.AngularVelocityUnit;
@@ -24,6 +25,8 @@ import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import frc.lib.can.CanDeviceRegistry;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -42,6 +45,8 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
   private boolean configFailed = false;
   // Gains each slot was configured with, so tuning starts from them without reading over CAN
   private final Gains[] slotGains;
+  // What each motor goes back to after a coast override. Only used on the executor thread.
+  private final Map<SparkMax, IdleMode> configuredIdleModes = new HashMap<>();
 
   public void applyConfig(SparkMax spark, SparkMaxConfig config) {
     threadPoolExecutor.submit(
@@ -175,10 +180,44 @@ public class MotorIOSparkMax extends MotorIO<SparkMaxConfig> {
     SmartDashboard.putNumber("SPARK MAX IDLE MODE SET!!", Timer.getFPGATimestamp());
     threadPoolExecutor.submit(
         () -> {
-          SparkMaxConfig tempConfig = new SparkMaxConfig();
-          tempConfig.idleMode(idleMode);
-          spark.configure(
-              tempConfig, ResetMode.kResetSafeParameters, PersistMode.kNoPersistParameters);
+          configureIdleMode(spark, idleMode);
+        });
+  }
+
+  /** Must not reset: that would wipe the gains, the current limits and what followers follow. */
+  private static boolean configureIdleMode(SparkMax spark, IdleMode idleMode) {
+    SparkMaxConfig idleOnly = new SparkMaxConfig();
+    idleOnly.idleMode(idleMode);
+    for (int i = 0; i < 5; i++) {
+      if (spark.configure(
+              idleOnly, ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters)
+          == REVLibError.kOk) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @Override
+  public void setCoastOverride(boolean coast) {
+    setCoastOverride(main, coast);
+    for (SparkMax spark : followers) {
+      setCoastOverride(spark, coast);
+    }
+  }
+
+  private void setCoastOverride(SparkMax spark, boolean coast) {
+    threadPoolExecutor.submit(
+        () -> {
+          if (coast) {
+            IdleMode configured = spark.configAccessor.getIdleMode();
+            if (configureIdleMode(spark, IdleMode.kCoast)) {
+              configuredIdleModes.putIfAbsent(spark, configured);
+            }
+          } else if (configuredIdleModes.containsKey(spark)
+              && configureIdleMode(spark, configuredIdleModes.get(spark))) {
+            configuredIdleModes.remove(spark);
+          }
         });
   }
 

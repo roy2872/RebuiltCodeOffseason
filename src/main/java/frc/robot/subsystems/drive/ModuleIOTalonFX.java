@@ -41,6 +41,7 @@ import edu.wpi.first.units.measure.Angle;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.units.measure.Voltage;
+import frc.lib.util.PhoenixUtil;
 import frc.robot.generated.TunerConstants;
 import java.util.Queue;
 
@@ -262,6 +263,12 @@ public class ModuleIOTalonFX implements ModuleIO {
   @Override
   public void setTurnPosition(Rotation2d rotation) {
     turnTalon.setControl(positionVoltageRequest.withPosition(rotation.getRotations()));
+  }
+
+  @Override
+  public void setCoast(boolean coast) {
+    PhoenixUtil.setNeutralModeAsync(
+        coast ? NeutralModeValue.Coast : NeutralModeValue.Brake, driveTalon, turnTalon);
   }
 
   @Override

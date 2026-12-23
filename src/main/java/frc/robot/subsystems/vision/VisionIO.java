@@ -17,6 +17,18 @@ public interface VisionIO {
     public YawObservation[] yawObservations = new YawObservation[0];
     // Robot motion is unpredictable (pushed, wheels slipping), from the crop controller
     public boolean disturbed = false;
+
+    // Camera performance. NaN when the camera doesn't report it.
+    /** Frames processed per second, 0 while disconnected. */
+    public double fps = 0.0;
+
+    /** Time from capturing a frame to having its result, without the network. */
+    public double latencyMs = Double.NaN;
+
+    /** CPU use of the computer the camera runs on, 0 to 100. */
+    public double cpuUsagePercent = Double.NaN;
+
+    public double cpuTempCelsius = Double.NaN;
   }
 
   // record visionIOData(

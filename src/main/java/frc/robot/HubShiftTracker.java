@@ -6,6 +6,8 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import frc.lib.dashboard.Countdown;
+import frc.lib.dashboard.DashboardSwitch;
 import frc.lib.util.TunableNumber;
 import java.util.Optional;
 import org.littletonrobotics.junction.Logger;
@@ -36,6 +38,12 @@ public class HubShiftTracker {
   private static final TunableNumber scoreLeadSeconds =
       new TunableNumber("HubShift/ScoreLeadSeconds", 0.5);
 
+  /** The controllers rumble this long before our hub turns on or off. */
+  private static final TunableNumber rumbleLeadSeconds =
+      new TunableNumber("HubShift/RumbleLeadSeconds", 2.0);
+
+  private static final double RUMBLE_LENGTH = 0.75;
+
   public enum Phase {
     DISABLED,
     AUTO,
@@ -57,12 +65,54 @@ public class HubShiftTracker {
 
   private final Alert gameDataAlert =
       new Alert(
-          "Hub shift: no FMS game data, assuming our hub is always active", AlertType.kWarning);
+          "Hub shift: no FMS game data, assuming our hub is always active. Press We Won Auto or We"
+              + " Lost Auto",
+          AlertType.kWarning);
+  private final Alert handSetAlert = new Alert("", AlertType.kWarning);
+  // Set by hand when the field's game data is missing or wrong
+  private final DashboardSwitch wonAuto = new DashboardSwitch("HubShift/We Won Auto");
+  private final DashboardSwitch lostAuto = new DashboardSwitch("HubShift/We Lost Auto");
+  private boolean lastWonAuto = false;
   private final Timer teleopTimer = new Timer();
   private State state = new State(Phase.DISABLED, true, Double.POSITIVE_INFINITY, false);
   private boolean canScore = true;
 
   private HubShiftTracker() {}
+
+  /** A result set by hand in an earlier match must not carry over. */
+  public void onAutonomousInit() {
+    setAutoResultNow(false, false);
+  }
+
+  /** Same as the two dashboard switches, applied right away. */
+  public void setAutoResultNow(boolean won, boolean lost) {
+    wonAuto.setNow(won);
+    lostAuto.setNow(lost);
+  }
+
+  /**
+   * The game data to use: the switches if one is on, otherwise the field's. The hub of the alliance
+   * that won auto is the one inactive in shift 1.
+   */
+  private String gameData(Alliance ourAlliance) {
+    boolean won = wonAuto.get();
+    boolean lost = lostAuto.get();
+    if (won && lost) {
+      // The one that was already on gives way to the one just pressed
+      won = !lastWonAuto;
+      lost = !won;
+      (won ? lostAuto : wonAuto).set(false);
+    } else {
+      lastWonAuto = won;
+    }
+
+    handSetAlert.setText("Hub shift set by hand: we " + (won ? "won" : "lost") + " auto");
+    handSetAlert.set(won || lost);
+    if (!won && !lost) {
+      return DriverStation.getGameSpecificMessage();
+    }
+    return (ourAlliance == Alliance.Red) == won ? "R" : "B";
+  }
 
   public void onTeleopInit() {
     teleopTimer.restart();
@@ -74,22 +124,15 @@ public class HubShiftTracker {
     if (teleop && matchTime < 0) {
       matchTime = Math.max(0.0, TELEOP_LENGTH - teleopTimer.get());
     }
-    Optional<Alliance> alliance = DriverStation.getAlliance();
-    String gameData = DriverStation.getGameSpecificMessage();
+    Alliance alliance = DriverStation.getAlliance().orElse(Alliance.Blue);
+    String gameData = gameData(alliance);
 
-    state =
-        compute(
-            DriverStation.isAutonomousEnabled(),
-            teleop,
-            matchTime,
-            gameData,
-            alliance.orElse(Alliance.Blue));
+    state = compute(DriverStation.isAutonomousEnabled(), teleop, matchTime, gameData, alliance);
     double lead = scoreLeadSeconds.getAsDouble();
     canScore =
         DashboardOverrides.HUB_ALWAYS_ACTIVE.get()
             || (teleop
-                ? compute(false, true, matchTime - lead, gameData, alliance.orElse(Alliance.Blue))
-                    .ourHubActive()
+                ? compute(false, true, matchTime - lead, gameData, alliance).ourHubActive()
                 : state.ourHubActive());
 
     gameDataAlert.set(teleop && !state.gameDataValid());
@@ -104,6 +147,15 @@ public class HubShiftTracker {
         "HubShift/Seconds Until Change",
         Double.isInfinite(state.secondsUntilChange()) ? -1.0 : state.secondsUntilChange());
     SmartDashboard.putString("HubShift/Phase", state.phase().name());
+    // As text, so the dashboard shows one decimal
+    SmartDashboard.putString("HubShift/Shift Timer", Countdown.format(state.secondsUntilChange()));
+    SmartDashboard.putNumber("Match Time", Math.max(0.0, matchTime));
+  }
+
+  /** Whether to rumble the controllers: our hub is about to turn on or off. */
+  public boolean isChangeWarning() {
+    return Countdown.isPulse(
+        state.secondsUntilChange(), rumbleLeadSeconds.getAsDouble(), RUMBLE_LENGTH);
   }
 
   public State getState() {

@@ -110,6 +110,11 @@ public class Module {
     io.setTurnOpenLoop(0.0);
   }
 
+  /** Makes both motors coast, or brake again. */
+  public void setCoast(boolean coast) {
+    io.setCoast(coast);
+  }
+
   /** Returns whether the motors are connected. */
   public boolean isConnected() {
     return inputs.driveConnected && inputs.turnConnected;

@@ -22,6 +22,7 @@ import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.auto.ModularAutoChooser;
+import frc.lib.dashboard.DashboardSwitch;
 import frc.lib.util.AllianceFlipping;
 import frc.lib.util.TableLoader;
 import frc.lib.visualization.RobotVisualizer;
@@ -183,11 +184,10 @@ public class RobotContainer {
     // While held: line up diagonally with the nearest bump and drive over it slowly
     controller.alignToBumpButton().whileTrue(BumpCrossing.crossNearestCommand());
 
-    DashboardOverrides.bindOneShot(
-        DashboardOverrides.INTAKE_FORCE_HOME, SuperStructure.mInstance.intakeForceHomeCommand());
-    DashboardOverrides.bindOneShot(
-        DashboardOverrides.HOOD_FORCE_HOME, SuperStructure.mInstance.hoodForceHomeCommand());
-    DashboardOverrides.bindOneShot(DashboardOverrides.RUN_SELF_TEST, selfTest.command());
+    DashboardOverrides.INTAKE_FORCE_HOME.bindOneShot(
+        SuperStructure.mInstance.intakeForceHomeCommand());
+    DashboardOverrides.HOOD_FORCE_HOME.bindOneShot(SuperStructure.mInstance.hoodForceHomeCommand());
+    DashboardOverrides.RUN_SELF_TEST.bindOneShot(selfTest.command());
   }
 
   /**
@@ -215,8 +215,9 @@ public class RobotContainer {
 
   public void periodic() {
     SmartDashboard.putData("Command Scheduler", CommandScheduler.getInstance());
-    DashboardOverrides.periodic();
+    DashboardSwitch.updateAlerts();
     HubShiftTracker.mInstance.periodic();
+    controller.setRumble(HubShiftTracker.mInstance.isChangeWarning() ? 1.0 : 0.0);
     autoChooser.periodic();
     RobotState.mInstance.periodic();
     RobotVisualizer.mInstance.periodic();
@@ -260,6 +261,7 @@ public class RobotContainer {
   }
 
   public void autonomousInit() {
+    HubShiftTracker.mInstance.onAutonomousInit();
     if (Constants.currentMode != Constants.Mode.SIM) return;
 
     fuelSim.reset();

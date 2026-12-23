@@ -55,6 +55,9 @@ public interface ModuleIO {
   /** Run the turn motor to the specified rotation. */
   public default void setTurnPosition(Rotation2d rotation) {}
 
+  /** Makes both motors coast, or brake again. Must not block the loop. */
+  public default void setCoast(boolean coast) {}
+
   /** Changes the drive motor's supply current limit at runtime, used by the PowerManager. */
   public default void setDriveSupplyCurrentLimit(double amps) {}
 }

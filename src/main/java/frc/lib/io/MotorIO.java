@@ -48,6 +48,14 @@ public abstract class MotorIO<C> {
    */
   public abstract void setNeutralBrake(boolean wantsBrake);
 
+  /**
+   * Makes every motor coast for now, or puts each back to the neutral mode it was configured with.
+   * Changes nothing else and isn't saved on the motor, so a power cycle also undoes it.
+   *
+   * @param coast true to coast, false to go back
+   */
+  public abstract void setCoastOverride(boolean coast);
+
   /** Gets the active device configurations tracker. */
   public abstract C getMotorIOConfig();
 
@@ -336,6 +344,36 @@ public abstract class MotorIO<C> {
       amps += Math.abs(followerInput.supplyCurrent.in(Units.Amps));
     }
     return Units.Amps.of(amps);
+  }
+
+  /** Whether the main motor and all followers answered on CAN this loop. */
+  public boolean allMotorsConnected() {
+    boolean connected = inputs.connected;
+    for (InputsAutoLogged followerInput : followerInputs) {
+      connected &= followerInput.connected;
+    }
+    return connected;
+  }
+
+  /** The hottest motor's temperature, or NaN if none reports one (such as in simulation). */
+  public double getHottestCelsius() {
+    double hottest = connectedCelsius(inputs);
+    for (InputsAutoLogged followerInput : followerInputs) {
+      double celsius = connectedCelsius(followerInput);
+      hottest = Double.isNaN(hottest) ? celsius : Math.max(hottest, orElse(celsius, hottest));
+    }
+    return hottest;
+  }
+
+  /** NaN when disconnected (the last value is old) or never read (0 K). */
+  private static double connectedCelsius(Inputs motor) {
+    return motor.connected && motor.motorTemperature.in(Units.Kelvin) > 0.0
+        ? motor.motorTemperature.in(Units.Celsius)
+        : Double.NaN;
+  }
+
+  private static double orElse(double value, double fallback) {
+    return Double.isNaN(value) ? fallback : value;
   }
 
   /**

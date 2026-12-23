@@ -3,6 +3,7 @@ package frc.robot.subsystems.vision;
 import edu.wpi.first.cscore.OpenCvLoader;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Timer;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +70,9 @@ public class VisionIOPhoton implements VisionIO {
   private final Options options;
   private final Supplier<Rotation2d> headingSupplier;
   private final PhotonPoseEstimator poseEstimator;
+  private final PhotonCoprocessorMetrics coprocessorMetrics;
+  // When each frame of the last second arrived
+  private final ArrayDeque<Double> frameTimes = new ArrayDeque<>();
 
   /**
    * @param config camera model, mounting and tuning (see {@link VisionConstants})
@@ -82,6 +86,7 @@ public class VisionIOPhoton implements VisionIO {
     this.headingSupplier = headingSupplier;
     camera = new PhotonCamera(config.name());
     camera.setPipelineIndex(options.pipelineIndex());
+    coprocessorMetrics = new PhotonCoprocessorMetrics(config.name());
     poseEstimator = new PhotonPoseEstimator(VisionConstants.aprilTagLayout, config.robotToCamera());
 
     if (options.singleTagMethod() == SingleTagMethod.CONSTRAINED_SOLVEPNP) {
@@ -102,8 +107,10 @@ public class VisionIOPhoton implements VisionIO {
     List<YawObservation> yawObservations = new ArrayList<>();
     PhotonPipelineResult latestResult = null;
 
+    double now = Timer.getFPGATimestamp();
     for (var result : camera.getAllUnreadResults()) {
       latestResult = result;
+      frameTimes.add(now);
       if (!result.hasTargets()) {
         continue;
       }
@@ -127,6 +134,8 @@ public class VisionIOPhoton implements VisionIO {
       }
     }
 
+    updatePerformance(inputs, latestResult, now);
+
     if (!inputs.connected) {
       inputs.latestTargetObservation = new TargetObservation(new Rotation2d(), new Rotation2d());
     } else if (latestResult != null) {
@@ -141,6 +150,25 @@ public class VisionIOPhoton implements VisionIO {
     inputs.poseObservations = poseObservations.toArray(new PoseObservation[0]);
     inputs.tagIds = tagIds.stream().mapToInt(Integer::intValue).toArray();
     inputs.yawObservations = yawObservations.toArray(new YawObservation[0]);
+  }
+
+  private void updatePerformance(
+      VisionIOInputs inputs, PhotonPipelineResult latestResult, double now) {
+    while (!frameTimes.isEmpty() && now - frameTimes.peek() >= 1.0) {
+      frameTimes.remove();
+    }
+    inputs.fps = frameTimes.size();
+    if (!inputs.connected) {
+      inputs.latencyMs = Double.NaN;
+    } else if (latestResult != null) {
+      inputs.latencyMs = latestResult.metadata.getLatencyMillis();
+    }
+
+    var metrics = coprocessorMetrics.get(now).filter(m -> inputs.connected);
+    inputs.cpuUsagePercent = metrics.map(m -> m.getCpuUtil()).orElse(Double.NaN);
+    // PhotonVision reports -1 when it can't read the temperature
+    inputs.cpuTempCelsius =
+        metrics.map(m -> m.getCpuTemp()).filter(temp -> temp >= 0.0).orElse(Double.NaN);
   }
 
   private Optional<EstimatedRobotPose> estimatePose(PhotonPipelineResult result) {

@@ -14,6 +14,7 @@ import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.lib.dashboard.VisionDashboard;
 import frc.robot.RobotState;
 import frc.robot.RobotState.LimelightYawObservation;
 import frc.robot.subsystems.vision.VisionIO.ObservationType;
@@ -31,6 +32,8 @@ public class Vision extends SubsystemBase {
   private Alert[] visionAlerts;
   private final VisionConsumer consumer;
   private final VisionFilter.InnovationGate[] gates;
+
+  private final VisionDashboard dashboard = new VisionDashboard();
 
   List<Pose3d> allTagPoses, allRobotPoses, allRobotPosesAccepted, allRobotPosesRejected;
   List<Pose3d> tagPoses, robotPoses, robotPosesAccepted, robotPosesRejected;
@@ -117,9 +120,11 @@ public class Vision extends SubsystemBase {
         if (rejectReason.isPresent()) {
           robotPosesRejected.add(observation.pose());
           rejectReasons.add(observation.type() + ":" + rejectReason.get());
+          dashboard.positionRejected(rejectReason.get());
           continue;
         }
         robotPosesAccepted.add(observation.pose());
+        dashboard.positionAccepted();
         acceptedLinearStdDevs.add(stdDevs.linear());
         // Plain numbers for tools/fit_vision_stddev.py (export to CSV from AdvantageScope)
         String calibration = "Vision/Camera" + cameraIndex + "/Calibration/";
@@ -173,6 +178,16 @@ public class Vision extends SubsystemBase {
     Logger.recordOutput(
         "Vision/Summary/RobotPosesRejected",
         allRobotPosesRejected.toArray(new Pose3d[allRobotPosesRejected.size()]));
+
+    for (int i = 0; i < io.length; i++) {
+      dashboard.updateCamera(
+          io[i].getName(),
+          inputs[i].connected,
+          inputs[i].tagIds.length,
+          inputs[i].fps,
+          inputs[i].cpuTempCelsius);
+    }
+    dashboard.updatePosition();
   }
 
   public boolean allCamerasConnected() {

@@ -16,7 +16,9 @@ package frc.robot;
 import static edu.wpi.first.units.Units.Volts;
 
 import com.revrobotics.util.StatusLogger;
+import edu.wpi.first.net.WebServer;
 import edu.wpi.first.util.sendable.Sendable;
+import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.PowerDistribution.ModuleType;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -118,6 +120,11 @@ public class Robot extends LoggedRobot {
     }
     SmartDashboard.putData(
         "Intake Force Home and Zero", SuperStructure.mInstance.intakeForceHomeCommand());
+
+    if (Constants.currentMode != Constants.Mode.REPLAY) {
+      // Serves elastic-layout.json to Elastic: File > Load Layout From Robot
+      WebServer.start(5800, Filesystem.getDeployDirectory().getPath());
+    }
 
     for (Sendable sendable : Constants.LOGGED_SENDABLES) {
       SmartDashboard.putData(sendable);

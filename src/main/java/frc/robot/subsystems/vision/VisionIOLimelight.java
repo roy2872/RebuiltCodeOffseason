@@ -57,6 +57,9 @@ public class VisionIOLimelight implements VisionIO {
   private final DoubleArraySubscriber megatag1Subscriber;
   private final DoubleArraySubscriber megatag2Subscriber;
   private final DoubleSubscriber heartbeatSubscriber;
+  private final DoubleSubscriber pipelineLatencySubscriber;
+  private final DoubleSubscriber captureLatencySubscriber;
+  private final DoubleArraySubscriber hardwareSubscriber;
   private final CameraModel model;
 
   private double lastHeartbeat = -1.0;
@@ -89,6 +92,9 @@ public class VisionIOLimelight implements VisionIO {
     megatag2Subscriber =
         table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(new double[] {});
     heartbeatSubscriber = table.getDoubleTopic("hb").subscribe(-1.0);
+    pipelineLatencySubscriber = table.getDoubleTopic("tl").subscribe(Double.NaN);
+    captureLatencySubscriber = table.getDoubleTopic("cl").subscribe(Double.NaN);
+    hardwareSubscriber = table.getDoubleArrayTopic("hw").subscribe(new double[] {});
     this.model = config.model();
 
     LimelightHelpers.setPipelineIndex(name, options.pipelineIndex());
@@ -119,6 +125,7 @@ public class VisionIOLimelight implements VisionIO {
       lastHeartbeatChangeTime = now;
     }
     inputs.connected = now - lastHeartbeatChangeTime < CONNECTED_TIMEOUT_SEC;
+    updatePerformance(inputs);
 
     Set<Integer> tagIds = new HashSet<>();
     List<PoseObservation> poseObservations = new LinkedList<>();
@@ -189,6 +196,20 @@ public class VisionIOLimelight implements VisionIO {
     Logger.recordOutput(
         prefix + "LimelightCameraPoseRobotSpace",
         table.getEntry("camerapose_robotspace").getDoubleArray(new double[0]));
+  }
+
+  /** NetworkTables keeps the last values after a camera drops out, so they are cleared here. */
+  private void updatePerformance(VisionIOInputs inputs) {
+    // [CPU temperature (C), CPU use (%), RAM use (%), FPS]
+    double[] hardware = hardwareSubscriber.get();
+    boolean valid = inputs.connected && hardware.length >= 4;
+    inputs.cpuTempCelsius = valid ? hardware[0] : Double.NaN;
+    inputs.cpuUsagePercent = valid ? hardware[1] : Double.NaN;
+    inputs.fps = valid ? hardware[3] : 0.0;
+    inputs.latencyMs =
+        inputs.connected
+            ? captureLatencySubscriber.get() + pipelineLatencySubscriber.get()
+            : Double.NaN;
   }
 
   /** Sends crop and downscale only when they change, then flushes so they apply this loop. */

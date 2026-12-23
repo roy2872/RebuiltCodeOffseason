@@ -180,6 +180,15 @@ public class MotorIOTalonFX extends MotorIO<TalonFXConfiguration> {
   }
 
   @Override
+  public void setCoastOverride(boolean coast) {
+    setNeutralMode(main, coast ? NeutralModeValue.Coast : config.MotorOutput.NeutralMode);
+    for (TalonFX talon : followers) {
+      setNeutralMode(
+          talon, coast ? NeutralModeValue.Coast : followerConfig.MotorOutput.NeutralMode);
+    }
+  }
+
+  @Override
   public void useSoftLimits(boolean enable) {
     UnaryOperator<TalonFXConfiguration> configChanger =
         (config) -> {

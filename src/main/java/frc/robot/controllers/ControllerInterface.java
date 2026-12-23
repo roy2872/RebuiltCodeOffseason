@@ -34,4 +34,11 @@ public interface ControllerInterface {
   public Trigger fetchManualButton();
 
   public Trigger xLockOverride();
+
+  /**
+   * Vibrates the controller. Does nothing on controllers that can't.
+   *
+   * @param strength 0 (off) to 1
+   */
+  public default void setRumble(double strength) {}
 }
