@@ -137,6 +137,21 @@ AutoAction.named("Intake Depot")
 - `RebuiltDriveAdapter` connects it to our drivetrain. PathPlanner finds a path around the obstacles in
   `navgrid.json`, which `tools/generate_navgrid.py` creates.
 
+### Stopping accurately at a pose
+
+`DriveToPose` in `frc.lib.drive` pathfinds while far away. For about the last 0.5 m it drives straight
+at the target with profiled PID (`PoseAligner`), starting from the robot's current speed so it doesn't
+stop in between. If the robot is too fast to brake in 0.5 m, it switches earlier, at most 1 m away.
+Inside the switch distance it skips the pathfinder.
+
+- `RebuiltDriveAdapter.driveToInZone(pose)` makes one for this robot. `driveTo` in autos uses it.
+- The straight part doesn't avoid obstacles, so pick targets with a clear last 0.5 m.
+- If the robot is blocked, it gives up shortly after it should have arrived, so the auto carries on.
+- Defaults are in `DriveConstants.DRIVE_TO_POSE`; tune them under `TunableNumbers/DriveToPose/`. A
+  change is used the next time the command starts.
+- Logs are under `DriveToPose/`: `Target`, `Setpoint`, `Phase`, `DistanceLeft`, `HeadingErrorDegrees`
+  and `EndReason`.
+
 ## Protection and diagnosis
 
 - **Power:** `PowerManager` lowers current limits when the battery is about to drop too low. Mechanisms

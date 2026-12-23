@@ -1,5 +1,7 @@
 package frc.robot.auto;
 
+import static edu.wpi.first.units.Units.Seconds;
+
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.path.GoalEndState;
 import com.pathplanner.lib.path.IdealStartingState;
@@ -12,26 +14,50 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.lib.auto.DriveAdapter;
+import frc.lib.drive.DriveToPose;
+import frc.lib.drive.DriveToPoseConfig;
 import frc.lib.util.AllianceFlipping;
 import frc.robot.Constants;
 import frc.robot.RobotState;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.DriveConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * The auto framework's view of this drivetrain: PathPlanner pathfinding inside a zone, and a bump
- * crossing ({@link BumpCrossing}) whenever the target is on the other side of a hub line.
+ * crossing ({@link BumpCrossing}) whenever the target is on the other side of a hub line. The last
+ * bit to a target is a precise straight approach ({@link DriveToPose}).
  */
 public class RebuiltDriveAdapter implements DriveAdapter {
   // For the time estimate only
   private static final double AVERAGE_SPEED = 2.0; // m/s, including acceleration
   private static final double SECONDS_PER_CROSSING = 3.5; // line up, turn, cross slowly
 
+  private static final Supplier<DriveToPoseConfig> DRIVE_TO_POSE_CONFIG =
+      DriveToPoseConfig.tunable("DriveToPose", DriveConstants.DRIVE_TO_POSE);
+  private static final DriveToPose.Hooks DRIVE_HOOKS =
+      new DriveToPose.Hooks(
+          Drive.mInstance,
+          RobotState.mInstance::getEstimatedPose,
+          RobotState.mInstance::getFieldVelocity,
+          Drive.mInstance::runVelocity,
+          target -> AutoBuilder.pathfindToPose(target, BumpCrossing.PATHFIND_CONSTRAINTS),
+          Constants.CYCLE_TIME.in(Seconds));
+
   private final Map<String, List<Pose2d>> pathPoseCache = new HashMap<>();
+
+  /**
+   * Drives to {@code target} and stops there accurately. For targets on this side of the hub lines;
+   * {@link #driveTo} also crosses bumps.
+   */
+  public static DriveToPose driveToInZone(Pose2d target) {
+    return new DriveToPose(target, DRIVE_HOOKS, DRIVE_TO_POSE_CONFIG);
+  }
 
   @Override
   public Command driveTo(Pose2d target) {
@@ -43,7 +69,7 @@ public class RebuiltDriveAdapter implements DriveAdapter {
                   BumpCrossing.plan(RobotState.mInstance.getEstimatedPose(), target)) {
                 steps.add(BumpCrossing.command(crossing));
               }
-              steps.add(AutoBuilder.pathfindToPose(target, BumpCrossing.PATHFIND_CONSTRAINTS));
+              steps.add(driveToInZone(target));
               return Commands.sequence(steps.toArray(new Command[0]));
             },
             Set.of(Drive.mInstance))
@@ -86,8 +112,7 @@ public class RebuiltDriveAdapter implements DriveAdapter {
                       new IdealStartingState(0.0, heading),
                       new GoalEndState(0.0, heading));
               path.preventFlipping = true;
-              return AutoBuilder.pathfindToPose(
-                      new Pose2d(from.getTranslation(), heading), BumpCrossing.PATHFIND_CONSTRAINTS)
+              return driveToInZone(new Pose2d(from.getTranslation(), heading))
                   .andThen(AutoBuilder.followPath(path));
             },
             Set.of(Drive.mInstance))

@@ -9,6 +9,7 @@ import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.Distance;
 import edu.wpi.first.units.measure.LinearVelocity;
 import edu.wpi.first.units.measure.Mass;
+import frc.lib.drive.DriveToPoseConfig;
 import org.ironmaple.simulation.drivesims.COTS;
 import org.ironmaple.simulation.drivesims.configs.DriveTrainSimulationConfig;
 import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
@@ -71,6 +72,24 @@ public class DriveConstants {
   // PathPlanner path following feedback (on top of the path's feedforward speeds)
   public static final double PATH_TRANSLATION_KP = 5.0;
   public static final double PATH_ROTATION_KP = 5.0;
+
+  // Stopping accurately at a pose. TODO: tune on the robot, under TunableNumbers/DriveToPose
+  public static final DriveToPoseConfig DRIVE_TO_POSE =
+      new DriveToPoseConfig(
+          0.5, // switch from pathfinding, m
+          5.0, // translation kP
+          5.0, // heading kP
+          3.0, // max speed, m/s
+          5.0, // max acceleration, m/s^2: above the pathfinder's 3.0
+          540.0, // max turning speed, deg/s
+          720.0, // max turning acceleration, deg/s^2
+          0.03, // position tolerance, m
+          2.0, // heading tolerance, deg
+          0.05, // speed that counts as stopped, m/s
+          15.0, // turning speed that counts as stopped, deg/s
+          0.08, // wheel speed lag, s (from simulation)
+          1.0); // give up this long after the planned arrival, s
+
   // Per drive motor supply limits (6328 uses 35/50, 1678 30/40), the PowerManager lowers these at
   // runtime
   public static final double DRIVE_SUPPLY_CURRENT_LIMIT = 40.0; // Amps, teleop
