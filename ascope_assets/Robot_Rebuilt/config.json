@@ -13,18 +13,46 @@
     {
       "name": "limelight-tsachi",
       "rotations": [
-        {
-          "axis": "y",
-          "degrees": -25
-        },
-        {
-          "axis": "z",
-          "degrees": 180
-        }
+        { "axis": "x", "degrees": 0 },
+        { "axis": "y", "degrees": -25 },
+        { "axis": "z", "degrees": 180 }
       ],
       "position": [-0.266, 0, 0.47],
       "resolution": [1280, 800],
       "fov": 82
+    },
+    {
+      "name": "BLcamera",
+      "rotations": [
+        { "axis": "x", "degrees": 0 },
+        { "axis": "y", "degrees": -25 },
+        { "axis": "z", "degrees": 120 }
+      ],
+      "position": [-0.285, 0.32, 0.15],
+      "resolution": [1600, 1200],
+      "fov": 75
+    },
+    {
+      "name": "BRcamera",
+      "rotations": [
+        { "axis": "x", "degrees": 0 },
+        { "axis": "y", "degrees": -25 },
+        { "axis": "z", "degrees": -120 }
+      ],
+      "position": [-0.285, -0.32, 0.2],
+      "resolution": [1600, 1200],
+      "fov": 75
+    },
+    {
+      "name": "FuelCamera",
+      "rotations": [
+        { "axis": "x", "degrees": 0 },
+        { "axis": "y", "degrees": 30 },
+        { "axis": "z", "degrees": 0 }
+      ],
+      "position": [0.25, 0, 0.93],
+      "resolution": [1280, 800],
+      "fov": 70
     }
   ],
   "components": [

@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.camera;
 
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -181,7 +181,8 @@ public class VisionRoiController {
   }
 
   private static final class Track {
-    double timestamp;
+    // Older than any image, so the first one is always stored
+    double timestamp = Double.NEGATIVE_INFINITY;
     Translation3d pointInCamera;
     double sizePixels;
     int misses;

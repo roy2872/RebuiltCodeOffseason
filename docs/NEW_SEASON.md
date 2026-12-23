@@ -66,7 +66,7 @@ Do this in the off-season. Then kickoff starts from a base you have already driv
    the current file does.
 3. **Size and mass:** measure them for `DriveConstants`. Copy them to `pathplanner/settings.json` and
    `tools/generate_navgrid.py`.
-4. **Cameras:** measure each position for `VisionConstants`. Enter the same values in the Limelight's
+4. **Cameras:** measure each position for `VisionConstants.Cameras`. Enter the same values in the Limelight's
    settings page.
 5. **Test in this order:** wheels off the ground, slow driving, position without cameras, then cameras.
 

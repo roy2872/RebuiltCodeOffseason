@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -11,11 +11,15 @@ import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
 import edu.wpi.first.wpilibj.Timer;
 import frc.lib.util.LimelightHelpers;
-import frc.robot.subsystems.vision.VisionRoiController.Capabilities;
-import frc.robot.subsystems.vision.VisionRoiController.CropWindow;
-import frc.robot.subsystems.vision.VisionRoiController.Frame;
-import frc.robot.subsystems.vision.VisionRoiController.RobotMotion;
-import frc.robot.subsystems.vision.VisionRoiController.TagSample;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.camera.CameraConfig;
+import frc.robot.subsystems.vision.camera.CameraModel;
+import frc.robot.subsystems.vision.camera.VisionRoiController;
+import frc.robot.subsystems.vision.camera.VisionRoiController.Capabilities;
+import frc.robot.subsystems.vision.camera.VisionRoiController.CropWindow;
+import frc.robot.subsystems.vision.camera.VisionRoiController.Frame;
+import frc.robot.subsystems.vision.camera.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.camera.VisionRoiController.TagSample;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -98,9 +102,10 @@ public class VisionIOLimelight implements VisionIO {
     this.model = config.model();
 
     LimelightHelpers.setPipelineIndex(name, options.pipelineIndex());
-    if (VisionConstants.ignoredTagIds.length > 0) {
+    if (VisionConstants.Limelight.IGNORED_TAG_IDS.length > 0) {
       // Filtered on the camera, so ignored tags never enter a solve
-      LimelightHelpers.SetFiducialIDFiltersOverride(name, VisionConstants.allowedTagIds());
+      LimelightHelpers.SetFiducialIDFiltersOverride(
+          name, VisionConstants.Limelight.allowedTagIds());
     }
     applyCameraSettings(CropWindow.FULL, roiController.initialDownscale());
   }
@@ -161,10 +166,17 @@ public class VisionIOLimelight implements VisionIO {
       }
       poseObservations.add(observation);
 
-      if (values[9] <= 6.0 && observation.tagCount() > 1) {
+      if (observation.tagCount() > 1) {
         yawObservations.add(
             new YawObservation(
-                captureTimestampFPGA, observation.pose().getRotation().toRotation2d()));
+                captureTimestampFPGA,
+                observation.pose().getRotation().toRotation2d(),
+                tags.stream()
+                    .mapToDouble(TagSample::distanceMeters)
+                    .sorted()
+                    .skip(1)
+                    .findFirst()
+                    .orElse(Double.POSITIVE_INFINITY)));
       }
     }
 

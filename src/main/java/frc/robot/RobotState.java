@@ -33,6 +33,7 @@ import frc.robot.Constants.FieldConstants;
 import frc.robot.subsystems.drive.DriveConstants;
 import frc.robot.subsystems.shooter.ShooterConstants;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -120,6 +121,9 @@ public class RobotState {
 
   private Rotation2d gyroOffset = new Rotation2d();
 
+  /** Goes up every time the whole pose is replaced, so others can drop what they knew before it. */
+  @Getter private int poseResetCount = 0;
+
   @AutoLogOutput
   public LimelightYawObservation bestLimelightYawObservation =
       new LimelightYawObservation(new Rotation2d(), 0.0);
@@ -143,7 +147,23 @@ public class RobotState {
     estimatedPose = pose;
     odometryPose = pose;
     poseBuffer.clear();
+    poseResetCount++;
     // poseBuffer.addSample(Timer.getFPGATimestamp(), pose);
+  }
+
+  /**
+   * Turns the estimated pose in place, to correct the heading. Odometry isn't touched: it only adds
+   * robot-relative movement to the estimate, so driving on from here uses the new heading.
+   */
+  public void turnEstimate(Rotation2d correction) {
+    estimatedPose =
+        new Pose2d(
+            estimatedPose.getTranslation(), estimatedPose.getRotation().rotateBy(correction));
+  }
+
+  /** Draws poses on the dashboard's field. Names with "Trajectory" in them are drawn as a line. */
+  public void drawOnField(String name, List<Pose2d> poses) {
+    field.getObject(name).setPoses(poses);
   }
 
   public Pose2d getEstimatedPose(double timestamp) {

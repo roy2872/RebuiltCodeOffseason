@@ -1,8 +1,11 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.io;
 
 import edu.wpi.first.cscore.OpenCvLoader;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Timer;
+import frc.robot.subsystems.vision.Vision;
+import frc.robot.subsystems.vision.VisionConstants;
+import frc.robot.subsystems.vision.camera.CameraConfig;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,8 +60,6 @@ public class VisionIOPhoton implements VisionIO {
     public static final Options DEFAULT = new Options(0, SingleTagMethod.CONSTRAINED_SOLVEPNP);
   }
 
-  // Same limit the Limelight IO applies before feeding RobotState its yaw observations
-  private static final double MAX_YAW_OBSERVATION_DISTANCE = 6.0;
   // A constrained solve this far from its trig-solve seed has found a wrong minimum
   private static final double MAX_CONSTRAINED_SEED_DISTANCE = 0.5;
   // Heading is held to the gyro (headingFree = false), and in sim this weight then made no
@@ -87,7 +88,8 @@ public class VisionIOPhoton implements VisionIO {
     camera = new PhotonCamera(config.name());
     camera.setPipelineIndex(options.pipelineIndex());
     coprocessorMetrics = new PhotonCoprocessorMetrics(config.name());
-    poseEstimator = new PhotonPoseEstimator(VisionConstants.aprilTagLayout, config.robotToCamera());
+    poseEstimator =
+        new PhotonPoseEstimator(VisionConstants.APRIL_TAG_LAYOUT, config.robotToCamera());
 
     if (options.singleTagMethod() == SingleTagMethod.CONSTRAINED_SOLVEPNP) {
       // Otherwise it loads on the first single-tag frame and stalls that loop
@@ -126,11 +128,18 @@ public class VisionIOPhoton implements VisionIO {
         tagIds.add(target.getFiducialId());
       }
 
-      if (estimate.get().strategy == PoseStrategy.MULTI_TAG_PNP_ON_COPROCESSOR
-          && observation.averageTagDistance() <= MAX_YAW_OBSERVATION_DISTANCE) {
+      // The other solves take the heading from the gyro
+      if (estimate.get().strategy == PoseStrategy.MULTI_TAG_PNP_ON_COPROCESSOR) {
         yawObservations.add(
             new YawObservation(
-                observation.timestamp(), observation.pose().getRotation().toRotation2d()));
+                observation.timestamp(),
+                observation.pose().getRotation().toRotation2d(),
+                estimate.get().targetsUsed.stream()
+                    .mapToDouble(t -> t.getBestCameraToTarget().getTranslation().getNorm())
+                    .sorted()
+                    .skip(1)
+                    .findFirst()
+                    .orElse(Double.POSITIVE_INFINITY)));
       }
     }
 

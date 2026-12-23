@@ -14,8 +14,10 @@
 package frc.robot;
 
 import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
@@ -34,14 +36,22 @@ import frc.robot.controllers.ControllerInterface;
 import frc.robot.controllers.SwitchableController;
 import frc.robot.simulation.RobotFuelSim;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.vision.CameraConfig;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.subsystems.vision.VisionConstants;
-import frc.robot.subsystems.vision.VisionIO;
-import frc.robot.subsystems.vision.VisionIOLimelight;
-import frc.robot.subsystems.vision.VisionIOPhoton;
-import frc.robot.subsystems.vision.VisionIOPhotonSim;
-import frc.robot.subsystems.vision.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.camera.CameraConfig;
+import frc.robot.subsystems.vision.camera.RobotCamera;
+import frc.robot.subsystems.vision.camera.VisionRoiController.RobotMotion;
+import frc.robot.subsystems.vision.io.VisionIO;
+import frc.robot.subsystems.vision.io.VisionIOLimelight;
+import frc.robot.subsystems.vision.io.VisionIOPhoton;
+import frc.robot.subsystems.vision.io.VisionIOPhotonSim;
+import frc.robot.subsystems.vision.objectdetection.ObjectDetection;
+import frc.robot.subsystems.vision.objectdetection.ObjectDetectionConfig;
+import frc.robot.subsystems.vision.objectdetection.ObjectDetectionIO;
+import frc.robot.subsystems.vision.objectdetection.ObjectDetectionIOPhoton;
+import frc.robot.subsystems.vision.objectdetection.ObjectDetectionIOPhotonSim;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.ironmaple.simulation.SimulatedArena;
 import org.littletonrobotics.junction.AutoLog;
@@ -58,6 +68,9 @@ public class RobotContainer {
   private final ControllerInterface controller;
 
   private final Vision vision;
+  // Empty unless VisionConstants.FuelDetection.ENABLED
+  private final Optional<ObjectDetection> objectDetection;
+  private final List<RobotCamera> mountedCameras = new ArrayList<>();
   private final ModularAutoChooser autoChooser;
   private final SelfTest selfTest;
   private RobotFuelSim fuelSim = null; // Sim only
@@ -94,7 +107,12 @@ public class RobotContainer {
                 RobotState.mInstance.addVisionObservation(pose, timestamp, stdDevs);
               }
             },
-            limelight(VisionConstants.tsachiCamera, VisionIOLimelight.Options.DEFAULT));
+            limelight(VisionConstants.Cameras.TSACHI, VisionIOLimelight.Options.DEFAULT));
+
+    objectDetection =
+        VisionConstants.FuelDetection.ENABLED
+            ? Optional.of(createObjectDetection(VisionConstants.Cameras.FUEL))
+            : Optional.empty();
 
     // The real robot has no fuel sensor; in sim the fuel sim counts the fuel for the self test
     selfTest =
@@ -110,7 +128,8 @@ public class RobotContainer {
    * A Limelight on the robot. In simulation it becomes a PhotonVision sim camera with the same
    * optics and mounting, so localization can be tested without the hardware.
    */
-  private static VisionIO limelight(CameraConfig config, VisionIOLimelight.Options options) {
+  private VisionIO limelight(CameraConfig config, VisionIOLimelight.Options options) {
+    mountedCameras.add(config);
     return switch (Constants.currentMode) {
       case REAL ->
           new VisionIOLimelight(
@@ -132,6 +151,34 @@ public class RobotContainer {
             }
           };
     };
+  }
+
+  private ObjectDetection createObjectDetection(ObjectDetectionConfig config) {
+    mountedCameras.add(config);
+    ObjectDetectionIO io =
+        switch (Constants.currentMode) {
+          case REAL -> new ObjectDetectionIOPhoton(config);
+          case SIM ->
+              new ObjectDetectionIOPhotonSim(
+                  config,
+                  ObjectDetectionIOPhotonSim.SimOptions.DEFAULT,
+                  Drive.mInstance.driveSimulation::getSimulatedDriveTrainPose,
+                  fuelSim::getFieldFuelPositions);
+          default -> new ObjectDetectionIO() {}; // Replay: inputs come from the log
+        };
+    return new ObjectDetection(
+        config,
+        io,
+        // On the bump the camera is tilted, so the floor isn't where it is assumed to be
+        timestamp ->
+            RobotState.mInstance.wasTiltedAt(timestamp)
+                ? Optional.empty()
+                : RobotState.mInstance.getEstimatedPoseAtTimestamp(timestamp));
+  }
+
+  /** The fuel camera, if the robot has one. */
+  public Optional<ObjectDetection> getObjectDetection() {
+    return objectDetection;
   }
 
   private static RobotMotion getRobotMotion() {
@@ -187,6 +234,15 @@ public class RobotContainer {
     DashboardOverrides.INTAKE_FORCE_HOME.bindOneShot(
         SuperStructure.mInstance.intakeForceHomeCommand());
     DashboardOverrides.HOOD_FORCE_HOME.bindOneShot(SuperStructure.mInstance.hoodForceHomeCommand());
+    DashboardOverrides.RESET_HEADING_FROM_VISION.bindOneShot(
+        Commands.runOnce(
+                () -> {
+                  if (!vision.resetHeading()) {
+                    DriverStation.reportWarning(
+                        "Heading not reset: the cameras need a steady view of 2 close tags", false);
+                  }
+                })
+            .ignoringDisable(true));
     DashboardOverrides.RUN_SELF_TEST.bindOneShot(selfTest.command());
   }
 
@@ -221,6 +277,22 @@ public class RobotContainer {
     autoChooser.periodic();
     RobotState.mInstance.periodic();
     RobotVisualizer.mInstance.periodic();
+    logCameraPoses();
+    objectDetection.ifPresent(
+        detection ->
+            RobotState.mInstance.drawOnField(
+                "FuelTrajectory",
+                detection.getCameraToFuel().stream().map(Pose3d::toPose2d).toList()));
+  }
+
+  /** Where the cameras are on the field, to check their mounting in AdvantageScope's 3D view. */
+  private void logCameraPoses() {
+    Pose3d robot = new Pose3d(RobotState.mInstance.getEstimatedPose());
+    Logger.recordOutput(
+        "Vision/CameraPoses",
+        mountedCameras.stream()
+            .map(camera -> robot.transformBy(camera.robotToCamera()))
+            .toArray(Pose3d[]::new));
   }
 
   /**
@@ -240,8 +312,7 @@ public class RobotContainer {
     if (!simInputs.isSimulation) return;
 
     // Move the simulated robot too. Resetting only the estimate leaves it offset from the true
-    // pose, and
-    // vision never corrects heading, so aiming would be off by however far the robot had turned.
+    // pose, and aiming would be off by however far the robot had turned.
     Pose2d resetPose = new Pose2d(3, 3, new Rotation2d());
     if (Constants.currentMode == Constants.Mode.SIM) {
       Drive.mInstance.driveSimulation.setSimulationWorldPose(resetPose);

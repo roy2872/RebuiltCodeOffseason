@@ -1,4 +1,4 @@
-package frc.robot.subsystems.vision;
+package frc.robot.subsystems.vision.camera;
 
 /**
  * Optics of any camera: field of view and the capture resolution the pipeline runs at. Build it
@@ -26,6 +26,10 @@ public record CameraModel(
   // with fromIntrinsics(...) using the PhotonVision calibration once the cameras are calibrated.
   public static final CameraModel OV2311 =
       new CameraModel("Arducam OV2311", 75.0, 59.8, 1600, 1200);
+
+  // Arducam OV9782 color global shutter, for object detection. Approximate: the FOV depends on the
+  // lens, so check the listing or calibrate.
+  public static final CameraModel OV9782 = new CameraModel("Arducam OV9782", 70.0, 47.3, 1280, 800);
 
   /** From a diagonal FOV, as PhotonVision and most USB camera datasheets report it. */
   public static CameraModel fromDiagonalFov(

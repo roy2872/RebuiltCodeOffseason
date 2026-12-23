@@ -47,7 +47,7 @@ def main():
     parser.add_argument("spots", nargs="+", help="one CSV per stationary spot")
     parser.add_argument("--megatag2-factor", type=float, default=1.0,
                         help="Vision/StdDev/Megatag2Factor if the spots are MegaTag2 poses (default 0.5 in code)")
-    parser.add_argument("--camera-factor", type=float, default=1.0, help="the camera's cameraStdDevFactors entry")
+    parser.add_argument("--camera-factor", type=float, default=1.0, help="the camera's CAMERA_STD_DEV_FACTORS entry")
     args = parser.parse_args()
 
     points = []  # (d^2, sigma * sqrt(n) / factors)
