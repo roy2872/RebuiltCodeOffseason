@@ -68,6 +68,13 @@ class VisionRoiControllerTest {
     assertTrue(crop.xMin() < crop.xMax() && crop.yMin() < crop.yMax(), "empty crop: " + crop);
   }
 
+  /** Right after startup, subtracting the latency gives an image time before 0. */
+  @Test
+  void acceptsAnImageFromBeforeTheClockStarted() {
+    Output out = controller(LIMELIGHT).update(List.of(frame(-0.015, 0.0, 0.0, 2.0)), 0.005, STILL);
+    assertEquals(State.TRACKING, out.state());
+  }
+
   @Test
   void searchesFullFrameAtFullResolutionWithNoTags() {
     Output out = controller(LIMELIGHT).update(List.of(), 0.0, STILL);
